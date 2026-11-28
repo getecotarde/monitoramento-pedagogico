@@ -3835,6 +3835,15 @@ async function imprimirFolhasConselho(){
     const ck = v => v ? '☑' : '☐';
     const encChk = base && base.enc && base.enc.checks ? base.enc.checks : [];
     const c = rfContagens({ itens });
+    // Coluna Observação: só vem preenchida para alunos que ficam em O.E.R./Rec. Final (ou sem situação definida)
+    // ou que estavam em risco de retenção na ficha base — com as observações de retenção registradas ali.
+    const obsSituacao = it => {
+      const emRet = !!(base && base.retencao && (base.retencao.alunos || []).map(normalizarAluno)
+        .some(x => alunoKey(x) === alunoKey(it.aluno) || rfNormNome(x.nome) === rfNormNome(it.aluno.nome)));
+      if(!emRet && !['OER_RF','OER_RISCO','PEND','SEM_NOTAS'].includes(it.auto)) return '';
+      return (emRet ? '<div class="fc-obs" style="font-style:normal"><b>Risco de retenção (' + base.trimestre + 'º tri)</b></div>' : '')
+        + (emRet ? obsAluno('retencao', it.aluno).map(o => '<div class="fc-obs">' + txt(o) + '</div>').join('') : '');
+    };
     const corpo = itens.map((it, i) => {
       const sug = it.auto === 'PROG' ? '<b>Progressão</b>'
         : it.auto === 'PROG_POSS' ? '<b>Possível progressão</b> (3º tri em andamento)'
@@ -3846,7 +3855,7 @@ async function imprimirFolhasConselho(){
       return '<tr><td class="c">' + (i + 1) + '</td><td>' + escHtml(it.aluno.nome) + '</td>'
         + '<td>' + sug + (discs ? '<div class="fc-disc">' + discs + '</div>' : '') + '</td>'
         + '<td>' + cx + ' Confirma<br>' + cx + ' Altera para: ' + cx + ' Prog. ' + cx + ' O.E.R./RF</td>'
-        + '<td></td></tr>';
+        + '<td>' + obsSituacao(it) + '</td></tr>';
     }).join('');
     html += '<section class="fc-page">'
       + '<div class="fc-head"><b>ESCOLA MUNICIPAL GERALDO TEIXEIRA DA COSTA</b><br>CONSELHO DE CLASSE FINAL — 3º TRIMESTRE 2026<br><span>Folha de registro do Professor Referência — Progressão, O.E.R. e Recuperação Final</span></div>'
@@ -3855,7 +3864,9 @@ async function imprimirFolhasConselho(){
       + '<h4>1. Situação dos alunos — confirmar ou alterar</h4>'
       + '<p class="fc-crit">Sugestão calculada pelas notas do app Análise Trimestral. <b>3º trimestre lançado:</b> Progressão = 60 ou mais na soma dos 3 trimestres em todas as disciplinas; O.E.R. e Recuperação Final (processos concomitantes) = alguma disciplina abaixo de 60. <b>3º trimestre em andamento:</b> precisa de até 24 pontos no 3º em todas as disciplinas = possível progressão; precisa de mais de 24 em alguma = risco de O.E.R. (* nota do 1º ou 2º ainda não lançada). Sugestão: <b>' + c.prog + '</b> em progressão (' + c.poss + ' possível) · <b>' + c.oer + '</b> em O.E.R./Rec. Final (' + c.risco + ' em risco) · <b>' + c.def + '</b> a definir.</p>'
       + '<table class="fc-tab"><thead><tr><th class="c" style="width:4%">Nº</th><th style="width:26%">Aluno</th><th style="width:30%">Sugestão pelas notas<br>(disciplinas abaixo de 60)</th><th style="width:24%">Decisão do Conselho</th><th style="width:16%">Observação</th></tr></thead><tbody>'
-      + (corpo || '<tr><td colspan="5"><i>Nenhum aluno cadastrado.</i></td></tr>') + '</tbody></table>'
+      + (corpo || '<tr><td colspan="5"><i>Nenhum aluno cadastrado.</i></td></tr>')
+      + '<tr><td class="c">' + (itens.length + 1) + '</td><td><i style="font-size:9px;color:#444">Aluno não listado (matrícula nova):</i></td><td></td><td>' + cx + ' Confirma<br>' + cx + ' Altera para: ' + cx + ' Prog. ' + cx + ' O.E.R./RF</td><td></td></tr>'
+      + '</tbody></table>'
       + '<h4>2. Demais registros do Conselho</h4>'
       + (base ? '<p class="fc-crit"><b>Folha pré-preenchida com os dados do ' + base.trimestre + 'º trimestre</b> (nomes, observações por aluno, justificativas e encaminhamentos marcados). <b>Risque</b> o que não se aplica mais e <b>acrescente</b> o que for novo nas linhas abaixo de cada quadro.</p>' : '')
       + '<div class="fc-bloco"><b>Perfil da turma</b>' + (base && base.perfil ? ' <span class="fc-add">(registrado no ' + base.trimestre + 'º trimestre — corrija ou complemente abaixo)</span><div class="fc-nomes">' + txt(base.perfil) + '</div><div class="fc-add">Atualizações:</div>' + linhas(2) : linhas(3)) + '</div>'
