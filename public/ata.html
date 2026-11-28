@@ -1240,6 +1240,12 @@ html.embedded body { background: var(--surface); }
 #instr-print-stage .fc-lin { border-bottom: 1px solid #000; height: 18px; }
 #instr-print-stage .fc-sign { display: flex; gap: 24px; margin-top: 28px; }
 #instr-print-stage .fc-sign div { flex: 1; border-top: 1px solid #000; padding-top: 4px; text-align: center; font-size: 10px; }
+#instr-print-stage .fc-nomes { border: 1.5px solid #000; padding: 4px 8px; margin: 3px 0 2px; min-height: 22px; }
+#instr-print-stage .fc-nomes ol { columns: 2; column-gap: 22px; margin: 0 0 0 16px; padding: 0; }
+#instr-print-stage .fc-nomes li { break-inside: avoid; font-size: 10.5px; line-height: 1.5; }
+#instr-print-stage .fc-obs { font-size: 9px; font-style: italic; color: #333; line-height: 1.25; margin: 0 0 2px 0; }
+#instr-print-stage .fc-obs-g { font-size: 9.5px; margin-top: 3px; border-top: 1px dotted #666; padding-top: 2px; }
+#instr-print-stage .fc-add { font-size: 9.5px; margin-top: 3px; color: #333; }
 @page { margin: 12mm; }
 </style>
 </head>
@@ -3460,6 +3466,9 @@ function showView(id) {
 //   ALTER TABLE atas_conselho ADD COLUMN IF NOT EXISTS resultado_final jsonb;
 const RF_MEDIA_ANUAL = 60;
 const RF_TRI_PASS = [18, 18, 24];
+const RF_LIMITE_3TRI = 24;   // precisar de mais que isso no 3º trimestre = risco de O.E.R.
+const RF_ELEVADO = 28;       // acima disso: risco elevadíssimo de Recuperação Final
+const RF_MAX_3TRI = 40;      // acima disso: nem o máximo do 3º trimestre cobre
 let resFinal = { itens: [], obs: '', geradoEm: '' };
 const RF_CACHE = {};
 
@@ -3508,13 +3517,27 @@ function rfCalcAluno(rows){
     const t = porDisc[nome];
     const faltam = [0,1,2].filter(i=>t[i]===null).map(i=>i+1);
     const ta = rfArred(t.reduce((s,v)=>s+(v||0),0));
-    if(faltam.length) pend.push({ d:nome, t, ta, faltam });
-    else if(ta < RF_MEDIA_ANUAL) disc.push({ d:nome, t, ta, falta: rfArred(RF_MEDIA_ANUAL - ta) });
+    if(t[2] !== null){
+      // 3º trimestre lançado: vale a soma dos três (60 para progredir)
+      if(faltam.length) pend.push({ d:nome, t, ta, faltam });
+      else if(ta < RF_MEDIA_ANUAL) disc.push({ d:nome, t, ta, falta: rfArred(RF_MEDIA_ANUAL - ta), risco:false });
+    } else {
+      // 3º trimestre em andamento: o que importa é quanto o aluno PRECISA tirar nele
+      if(t[0] === null && t[1] === null){ pend.push({ d:nome, t, ta, faltam }); return; }
+      const precisa = rfArred(RF_MEDIA_ANUAL - ta);
+      if(precisa > RF_LIMITE_3TRI){
+        disc.push({ d:nome, t, ta, falta: precisa, risco:true, parcial: (t[0] === null || t[1] === null),
+                    nivel: precisa > RF_MAX_3TRI ? 3 : (precisa > RF_ELEVADO ? 2 : 1) });
+      }
+    }
   });
+  const andamento = nomes.some(n => porDisc[n][2] === null);
   let auto;
   if(!nomes.length) auto = 'SEM_NOTAS';
-  else if(disc.length) auto = 'OER_RF';
+  else if(disc.some(x => !x.risco)) auto = 'OER_RF';
+  else if(disc.length) auto = 'OER_RISCO';
   else if(pend.length) auto = 'PEND';
+  else if(andamento) auto = 'PROG_POSS';
   else auto = 'PROG';
   return { auto, disc, pend, nDisc: nomes.length };
 }
@@ -3566,22 +3589,37 @@ function rfCalcTurma(turma, rows){
   return { itens, naoCasados };
 }
 
-// Situação considerada pelo Conselho: a decisão manual, ou a automática (quando definida pelas notas).
+// Situação considerada pelo Conselho: a decisão manual, ou a sugerida pelas notas.
+// "Possível progressão" e "risco de O.E.R." (3º trimestre em andamento) contam como Progressão / O.E.R. até o Conselho decidir.
+const RF_MAPA = { PROG:'PROG', PROG_POSS:'PROG', OER_RF:'OER_RF', OER_RISCO:'OER_RF' };
 function rfSituacaoEfetiva(it){
-  return it.decisao || ((it.auto === 'PROG' || it.auto === 'OER_RF') ? it.auto : '');
+  return it.decisao || RF_MAPA[it.auto] || '';
 }
 function rfContagens(rf){
-  const c = { total: rf.itens.length, prog: 0, oer: 0, def: 0 };
+  const c = { total: rf.itens.length, prog: 0, oer: 0, def: 0, poss: 0, risco: 0 };
   rf.itens.forEach(it=>{
     const s = rfSituacaoEfetiva(it);
-    if(s === 'PROG') c.prog++; else if(s === 'OER_RF') c.oer++; else c.def++;
+    if(s === 'PROG'){ c.prog++; if(!it.decisao && it.auto === 'PROG_POSS') c.poss++; }
+    else if(s === 'OER_RF'){ c.oer++; if(!it.decisao && it.auto === 'OER_RISCO') c.risco++; }
+    else c.def++;
   });
   return c;
 }
 const RF_AUTO_TXT = {
-  PROG: 'Progressão', OER_RF: 'O.E.R. e Rec. Final',
+  PROG: 'Progressão', PROG_POSS: 'Possível progressão (3º tri em andamento)',
+  OER_RF: 'O.E.R. e Rec. Final', OER_RISCO: 'Risco de O.E.R.',
   PEND: 'Notas pendentes', SEM_NOTAS: 'Sem notas'
 };
+// Texto de uma disciplina em risco/abaixo de 60 (usado na tela e na folha impressa).
+function rfDiscTxt(d){
+  const nome = escHtml(rfTitulo(d.d));
+  if(d.risco){
+    return nome + ': 1º+2º = ' + d.ta + (d.parcial ? '*' : '') + ' → precisa de <b>' + d.falta + '</b> pts no 3º'
+      + (d.nivel === 3 ? ' <i>(acima de 40: atividades paralelas)</i>' : d.nivel === 2 ? ' <i>(risco elevadíssimo, mais de 28)</i>' : '');
+  }
+  return nome + ': <b>' + d.ta + '</b> (faltam ' + d.falta + ')';
+}
+const RF_PEND_TXT = d => '<i>' + escHtml(rfTitulo(d.d)) + ': sem nota no ' + d.faltam.map(x => x + 'º').join(' e ') + ' trim.</i>';
 
 // ---------- tela de preenchimento ----------
 function rfAtualizarVisibilidade(){
@@ -3655,14 +3693,14 @@ function rfRender(){
   const c = rfContagens(resFinal);
   res.innerHTML = '<div class="rf-sum">'
     + '<span class="rf-pill"><b>' + c.total + '</b> alunos</span>'
-    + '<span class="rf-pill prog"><b>' + c.prog + '</b> progressão</span>'
-    + '<span class="rf-pill oer"><b>' + c.oer + '</b> O.E.R. e Rec. Final</span>'
+    + '<span class="rf-pill prog"><b>' + c.prog + '</b> progressão' + (c.poss ? ' (' + c.poss + ' possível)' : '') + '</span>'
+    + '<span class="rf-pill oer"><b>' + c.oer + '</b> O.E.R. e Rec. Final' + (c.risco ? ' (' + c.risco + ' em risco)' : '') + '</span>'
     + (c.def ? '<span class="rf-pill def"><b>' + c.def + '</b> a definir</span>' : '')
     + '</div>';
   const linhas = resFinal.itens.map((it, i)=>{
-    const cls = it.auto === 'PROG' ? 'prog' : it.auto === 'OER_RF' ? 'oer' : 'def';
-    const discs = it.disc.map(d => escHtml(rfTitulo(d.d)) + ': <b>' + d.ta + '</b> (faltam ' + d.falta + ')').join('<br>')
-      + (it.pend && it.pend.length ? (it.disc.length ? '<br>' : '') + it.pend.map(d => '<i>' + escHtml(rfTitulo(d.d)) + ': sem nota no ' + d.faltam.map(x => x + 'º').join(' e ') + ' trim.</i>').join('<br>') : '');
+    const cls = RF_MAPA[it.auto] === 'PROG' ? 'prog' : RF_MAPA[it.auto] === 'OER_RF' ? 'oer' : 'def';
+    const discs = it.disc.map(rfDiscTxt).join('<br>')
+      + (it.pend && it.pend.length ? (it.disc.length ? '<br>' : '') + it.pend.map(RF_PEND_TXT).join('<br>') : '');
     const sel = (v, t) => '<option value="' + v + '"' + (it.decisao === v ? ' selected' : '') + '>' + t + '</option>';
     return '<tr>'
       + '<td class="c">' + (i + 1) + '</td>'
@@ -3670,12 +3708,12 @@ function rfRender(){
       + '<td><span class="rf-badge ' + cls + '">' + RF_AUTO_TXT[it.auto] + '</span></td>'
       + '<td>' + (discs || '—') + '</td>'
       + '<td><select onchange="rfSet(' + i + ',\'decisao\',this.value)">'
-        + sel('', it.auto === 'PROG' || it.auto === 'OER_RF' ? 'Conforme as notas' : '— definir —')
+        + sel('', RF_MAPA[it.auto] ? 'Conforme as notas' : '— definir —')
         + sel('PROG', 'Progressão') + sel('OER_RF', 'O.E.R. e Rec. Final') + '</select></td>'
       + '<td><input type="text" value="' + escHtml(it.obs || '') + '" oninput="rfSet(' + i + ',\'obs\',this.value)" placeholder="Observação (opcional)"></td>'
       + '</tr>';
   }).join('');
-  box.innerHTML = '<table class="rf-table"><thead><tr><th class="c">#</th><th>Aluno</th><th>Pelas notas</th><th>Disciplinas abaixo de 60 (soma dos 3 trimestres)</th><th>Decisão do Conselho</th><th>Observação</th></tr></thead><tbody>' + linhas + '</tbody></table>';
+  box.innerHTML = '<table class="rf-table"><thead><tr><th class="c">#</th><th>Aluno</th><th>Pelas notas</th><th>Disciplinas em risco / abaixo de 60</th><th>Decisão do Conselho</th><th>Observação</th></tr></thead><tbody>' + linhas + '</tbody></table>';
 }
 
 // ---------- ata impressa / pré-visualização ----------
@@ -3688,7 +3726,9 @@ function rfSecaoPreview(f){
   const g = { PROG: [], OER_RF: [], DEF: [] };
   rf.itens.forEach(it => { g[rfSituacaoEfetiva(it) || 'DEF'].push(it); });
   const obsIt = it => it.obs ? ' <em style="color:#555">— ' + escHtml(it.obs) + '</em>' : '';
-  const alt = it => (it.decisao && it.decisao !== it.auto) ? ' <em>(decisão do Conselho)</em>' : '';
+  const alt = it => (it.decisao && it.decisao !== RF_MAPA[it.auto]) ? ' <em>(decisão do Conselho)</em>'
+    : (!it.decisao && it.auto === 'PROG_POSS') ? ' <em>(possível — 3º trimestre em andamento)</em>'
+    : (!it.decisao && it.auto === 'OER_RISCO') ? ' <em>(em risco — 3º trimestre em andamento)</em>' : '';
 
   const resumo = '<table class="rf-resumo"><tr><th>Total de alunos</th><th>Progressão</th><th>O.E.R. e Recuperação Final</th><th>Situação a definir</th></tr>'
     + '<tr><td class="c"><b>' + rf.itens.length + '</b></td><td class="c"><b>' + g.PROG.length + '</b></td><td class="c"><b>' + g.OER_RF.length + '</b></td><td class="c"><b>' + g.DEF.length + '</b></td></tr></table>';
@@ -3697,32 +3737,36 @@ function rfSecaoPreview(f){
     ? '<ol class="rf-lista">' + g.PROG.map(it => '<li>' + escHtml(it.aluno.nome) + alt(it) + obsIt(it) + '</li>').join('') + '</ol>'
     : '<p><em>Nenhum aluno.</em></p>';
 
-  let temPend = false;
+  let temPend = false, temRisco = false;
   const linhasOer = g.OER_RF.map((it, n)=>{
     const ds = [ ...(it.disc || []).map(d => ({ ...d, pendente: false })), ...(it.pend || []).map(d => ({ ...d, pendente: true })) ];
     if(ds.some(d => d.pendente)) temPend = true;
+    if(ds.some(d => d.risco)) temRisco = true;
     const rs = Math.max(ds.length, 1);
     const cab = '<td rowspan="' + rs + '" class="c">' + (n + 1) + '</td><td rowspan="' + rs + '"><strong>' + escHtml(it.aluno.nome) + '</strong>' + alt(it)
       + (it.obs ? '<div style="font-size:11px;margin-top:3px"><em>Obs.: ' + escHtml(it.obs) + '</em></div>' : '') + '</td>';
     if(!ds.length) return '<tr>' + cab + '<td colspan="6"><em>Nenhuma disciplina abaixo de 60 (inclusão por decisão do Conselho).</em></td></tr>';
     return ds.map((d, j) => '<tr>' + (j === 0 ? cab : '') + '<td>' + escHtml(rfTitulo(d.d)) + '</td>'
       + [0,1,2].map(i => '<td class="c">' + (d.t[i] === null ? '—' : d.t[i]) + '</td>').join('')
-      + '<td class="c"><strong>' + d.ta + (d.pendente ? '*' : '') + '</strong></td><td class="c">' + (d.pendente ? '—' : d.falta) + '</td></tr>').join('');
+      + '<td class="c"><strong>' + d.ta + (d.pendente ? '*' : d.risco ? '†' : '') + '</strong></td><td class="c">' + (d.pendente ? '—' : d.falta + (d.nivel === 3 ? '<br><small>(&gt;40)</small>' : d.nivel === 2 ? '<br><small>(&gt;28)</small>' : '')) + '</td></tr>').join('');
   }).join('');
   const tabOer = g.OER_RF.length
     ? '<table class="rf-tab"><thead><tr><th class="c">Nº</th><th>Aluno</th><th>Disciplina</th><th class="c">1º tri<br>(30)</th><th class="c">2º tri<br>(30)</th><th class="c">3º tri<br>(40)</th><th class="c">Total<br>(100)</th><th class="c">Faltam<br>p/ 60</th></tr></thead><tbody>' + linhasOer + '</tbody></table>'
+      + (temRisco ? '<p class="rf-nota">† 3º trimestre em andamento: o total é a soma do 1º e 2º trimestres e “Faltam” é quanto o aluno precisa tirar no 3º (máximo 40). Acima de 28 pontos: risco elevadíssimo de Recuperação Final; acima de 40: nem o máximo do 3º trimestre cobre.</p>' : '')
       + (temPend ? '<p class="rf-nota">* Nota ainda não lançada em algum trimestre: o total é parcial.</p>' : '')
     : '<p><em>Nenhum aluno.</em></p>';
 
   const motivo = it => it.auto === 'SEM_NOTAS' ? 'sem notas lançadas'
     : 'notas pendentes: ' + (it.pend || []).map(d => rfTitulo(d.d) + ' (sem nota no ' + d.faltam.map(x => x + 'º').join(' e ') + ' trim.)').join('; ');
+  const cnt = rfContagens(rf);
   const def = g.DEF.length
     ? '<h4 class="rf-sub">Situação a definir (' + g.DEF.length + ')</h4><ol class="rf-lista rf-um">' + g.DEF.map(it => '<li>' + escHtml(it.aluno.nome) + ' <em>— ' + escHtml(motivo(it)) + '</em>' + obsIt(it) + '</li>').join('') + '</ol>'
     : '';
 
   return '<h3>RESULTADO FINAL — PROGRESSÃO, O.E.R. E RECUPERAÇÃO FINAL</h3>'
-    + '<p class="rf-crit"><strong>Critério:</strong> são considerados em <strong>Progressão</strong> os alunos com nota total anual (soma dos três trimestres, já considerada a recuperação de cada um) igual ou superior a <strong>60 pontos em todas as disciplinas</strong>. Os alunos com 60 pontos não alcançados em alguma disciplina seguem para <strong>O.E.R. (Oportunidade Especial de Recuperação) e Recuperação Final</strong>, processos concomitantes.</p>'
+    + '<p class="rf-crit"><strong>Critério:</strong> são considerados em <strong>Progressão</strong> os alunos com nota total anual (soma dos três trimestres, já considerada a recuperação de cada um) igual ou superior a <strong>60 pontos em todas as disciplinas</strong>. Os alunos com 60 pontos não alcançados em alguma disciplina seguem para <strong>O.E.R. (Oportunidade Especial de Recuperação) e Recuperação Final</strong>, processos concomitantes. Enquanto o 3º trimestre está em andamento, a situação é indicativa: precisar de <strong>até 24 pontos</strong> no 3º trimestre em todas as disciplinas indica possível progressão; precisar de <strong>mais de 24</strong> em alguma indica risco de O.E.R.</p>'
     + resumo
+    + ((cnt.poss || cnt.risco) ? '<p class="rf-nota">3º trimestre em andamento — situação indicativa: ' + cnt.poss + ' aluno(s) em <strong>possível progressão</strong> (precisam de até 24 pontos no 3º trimestre em todas as disciplinas) e ' + cnt.risco + ' em <strong>risco de O.E.R.</strong> (precisam de mais de 24 pontos no 3º em alguma disciplina).</p>' : '')
     + '<h4 class="rf-sub">Alunos em Progressão (' + g.PROG.length + ')</h4>' + prog
     + '<h4 class="rf-sub">Alunos em O.E.R. e Recuperação Final (' + g.OER_RF.length + ')</h4>' + tabOer
     + def
@@ -3742,6 +3786,13 @@ async function imprimirFolhasConselho(){
   const linhas = n => '<div class="fc-lin"></div>'.repeat(n);
   const cx = '☐';
   let semNotas = [], html = '';
+  // Nomes já indicados nos trimestres anteriores (ficha mais recente da turma), só de alunos ainda no cadastro.
+  const listaNomes = (t, base, arr) => {
+    const roster = ((TURMAS[t] || {}).alunos || []).map(normalizarAluno);
+    const ativos = new Set(roster.map(a => alunoKey(a))), ativosNome = new Set(roster.map(a => rfNormNome(a.nome)));
+    return ordenarAlunosPorNome((arr || []).map(normalizarAluno))
+      .filter(a => !roster.length || ativos.has(alunoKey(a)) || ativosNome.has(rfNormNome(a.nome)));
+  };
   for(const t of turmas){
     let itens = [];
     try{
@@ -3756,13 +3807,42 @@ async function imprimirFolhasConselho(){
     const d = TURMAS[t] || { meninos: 0, meninas: 0, total: 0 };
     const fichaRef = fichasDoTrimestre('3')[t] || fichasDoTrimestre('2')[t] || fichasDoTrimestre('1')[t] || {};
     const prof = fichaRef.professor || '';
+    // Ficha de referência dos nomes: a mais recente que tenha algum aluno indicado (senão, a mais recente que existir).
+    const temNomes = f => !!f && [f.remanejamento && f.remanejamento.alunos, f.baixo && f.baixo.alunos, f.disciplina && f.disciplina.alunos,
+      f.destaque && f.destaque.alunos, f.retencao && f.retencao.alunos, f.enc && f.enc.ped && f.enc.ped.alunos,
+      f.enc && f.enc.familia && f.enc.familia.alunos, f.enc && f.enc.medico && f.enc.medico.alunos].some(l => l && l.length);
+    const cands = ['3','2','1'].map(k => fichasDoTrimestre(k)[t]).filter(Boolean);
+    // Folha inicial: parte SEMPRE da ficha do 2º trimestre (se existir); sem ela, usa a mais recente com nomes.
+    const base = fichasDoTrimestre('2')[t] || cands.find(temNomes) || cands[0] || null;
+    const txt = v => escHtml(String(v || '')).replace(/\n/g, '<br>');
+    // Observações da ficha base ligadas a cada aluno (categorias baixo, disciplina e retenção)
+    const obsAluno = (cat, a) => (((base && base[cat] && base[cat].obsPorAluno) || [])
+      .filter(o => o.aluno && o.texto && (alunoKey(normalizarAluno(o.aluno)) === alunoKey(a) || rfNormNome(normalizarAluno(o.aluno).nome) === rfNormNome(a.nome)))
+      .map(o => o.texto));
+    const obsGeral = cat => (((base && base[cat] && base[cat].obsPorAluno) || []).filter(o => !o.aluno && o.texto).map(o => o.texto));
+    const bloco = (tt, bs, titulo, arr, extra, cat, nota) => {
+      let caixa = '';
+      if(bs){
+        const ns = listaNomes(tt, bs, arr);
+        const li = a => '<li>' + escHtml(a.nome) + (cat ? obsAluno(cat, a).map(o => '<div class="fc-obs">' + txt(o) + '</div>').join('') : '') + '</li>';
+        const gerais = cat ? obsGeral(cat) : [];
+        caixa = '<div class="fc-nomes">' + (ns.length ? '<ol>' + ns.map(li).join('') + '</ol>' : '<i>Nenhum aluno indicado no ' + bs.trimestre + 'º trimestre.</i>')
+          + gerais.map(o => '<div class="fc-obs-g"><b>Obs. geral:</b> ' + txt(o) + '</div>').join('')
+          + (nota ? '<div class="fc-obs-g">' + nota + '</div>' : '') + '</div>';
+      }
+      return '<div class="fc-bloco"><b>' + titulo + '</b>' + (extra || '') + caixa + '<div class="fc-add">Acrescentar nomes:</div>' + linhas(2) + '</div>';
+    };
+    const ck = v => v ? '☑' : '☐';
+    const encChk = base && base.enc && base.enc.checks ? base.enc.checks : [];
     const c = rfContagens({ itens });
     const corpo = itens.map((it, i) => {
       const sug = it.auto === 'PROG' ? '<b>Progressão</b>'
+        : it.auto === 'PROG_POSS' ? '<b>Possível progressão</b> (3º tri em andamento)'
         : it.auto === 'OER_RF' ? '<b>O.E.R. e Rec. Final</b>'
+        : it.auto === 'OER_RISCO' ? '<b>Risco de O.E.R.</b> (3º tri em andamento)'
         : it.auto === 'PEND' ? '<b>Notas pendentes</b>' : '<b>Sem notas lançadas</b>';
-      const discs = it.disc.map(x => escHtml(rfTitulo(x.d)) + ': ' + x.ta + ' (faltam ' + x.falta + ')').join('<br>')
-        + (it.pend.length ? (it.disc.length ? '<br>' : '') + it.pend.map(x => '<i>' + escHtml(rfTitulo(x.d)) + ': sem nota no ' + x.faltam.map(k => k + 'º').join(' e ') + ' trim.</i>').join('<br>') : '');
+      const discs = it.disc.map(rfDiscTxt).join('<br>')
+        + (it.pend.length ? (it.disc.length ? '<br>' : '') + it.pend.map(RF_PEND_TXT).join('<br>') : '');
       return '<tr><td class="c">' + (i + 1) + '</td><td>' + escHtml(it.aluno.nome) + '</td>'
         + '<td>' + sug + (discs ? '<div class="fc-disc">' + discs + '</div>' : '') + '</td>'
         + '<td>' + cx + ' Confirma<br>' + cx + ' Altera para: ' + cx + ' Prog. ' + cx + ' O.E.R./RF</td>'
@@ -3773,17 +3853,25 @@ async function imprimirFolhasConselho(){
       + '<table class="fc-id"><tr><td><b>Turma:</b> ' + escHtml(t) + '</td><td><b>Professor Referência:</b> ' + (prof ? escHtml(prof) : '________________________') + '</td><td><b>Data:</b> ___/___/______</td></tr>'
       + '<tr><td><b>Meninos:</b> ' + d.meninos + '</td><td><b>Meninas:</b> ' + d.meninas + '</td><td><b>Total:</b> ' + d.total + '</td></tr></table>'
       + '<h4>1. Situação dos alunos — confirmar ou alterar</h4>'
-      + '<p class="fc-crit">Sugestão calculada pelas notas do app Análise Trimestral (soma dos 3 trimestres): <b>Progressão</b> = 60 ou mais em todas as disciplinas; <b>O.E.R. e Recuperação Final</b> (processos concomitantes) = alguma disciplina abaixo de 60. Sugestão: <b>' + c.prog + '</b> em progressão · <b>' + c.oer + '</b> em O.E.R./Rec. Final · <b>' + c.def + '</b> a definir.</p>'
+      + '<p class="fc-crit">Sugestão calculada pelas notas do app Análise Trimestral. <b>3º trimestre lançado:</b> Progressão = 60 ou mais na soma dos 3 trimestres em todas as disciplinas; O.E.R. e Recuperação Final (processos concomitantes) = alguma disciplina abaixo de 60. <b>3º trimestre em andamento:</b> precisa de até 24 pontos no 3º em todas as disciplinas = possível progressão; precisa de mais de 24 em alguma = risco de O.E.R. (* nota do 1º ou 2º ainda não lançada). Sugestão: <b>' + c.prog + '</b> em progressão (' + c.poss + ' possível) · <b>' + c.oer + '</b> em O.E.R./Rec. Final (' + c.risco + ' em risco) · <b>' + c.def + '</b> a definir.</p>'
       + '<table class="fc-tab"><thead><tr><th class="c" style="width:4%">Nº</th><th style="width:26%">Aluno</th><th style="width:30%">Sugestão pelas notas<br>(disciplinas abaixo de 60)</th><th style="width:24%">Decisão do Conselho</th><th style="width:16%">Observação</th></tr></thead><tbody>'
       + (corpo || '<tr><td colspan="5"><i>Nenhum aluno cadastrado.</i></td></tr>') + '</tbody></table>'
       + '<h4>2. Demais registros do Conselho</h4>'
-      + '<div class="fc-bloco"><b>Perfil da turma</b>' + linhas(3) + '</div>'
-      + '<div class="fc-bloco"><b>Indicações para remanejamento</b> &nbsp; ' + cx + ' Não se aplica' + linhas(2) + '</div>'
-      + '<div class="fc-bloco"><b>Alunos com aproveitamento abaixo do esperado</b>' + linhas(2) + '</div>'
-      + '<div class="fc-bloco"><b>Alunos com problemas disciplinares</b>' + linhas(2) + '</div>'
-      + '<div class="fc-bloco"><b>Alunos destaque</b>' + linhas(2) + '</div>'
+      + (base ? '<p class="fc-crit"><b>Folha pré-preenchida com os dados do ' + base.trimestre + 'º trimestre</b> (nomes, observações por aluno, justificativas e encaminhamentos marcados). <b>Risque</b> o que não se aplica mais e <b>acrescente</b> o que for novo nas linhas abaixo de cada quadro.</p>' : '')
+      + '<div class="fc-bloco"><b>Perfil da turma</b>' + (base && base.perfil ? ' <span class="fc-add">(registrado no ' + base.trimestre + 'º trimestre — corrija ou complemente abaixo)</span><div class="fc-nomes">' + txt(base.perfil) + '</div><div class="fc-add">Atualizações:</div>' + linhas(2) : linhas(3)) + '</div>'
+      + bloco(t, base, 'Indicações para remanejamento', base && base.remanejamento && base.remanejamento.alunos, ' &nbsp; ' + ck(base && base.remanejamento && base.remanejamento.naoSeAplica) + ' Não se aplica', null,
+        base && base.remanejamento && base.remanejamento.obs ? '<b>Origem/destino e justificativa:</b> ' + txt(base.remanejamento.obs) : '')
+      + bloco(t, base, 'Alunos com aproveitamento abaixo do esperado', base && base.baixo && base.baixo.alunos, '', 'baixo')
+      + bloco(t, base, 'Alunos com problemas disciplinares', base && base.disciplina && base.disciplina.alunos, '', 'disciplina')
+      + bloco(t, base, 'Alunos destaque', base && base.destaque && base.destaque.alunos, '', null,
+        base && base.destaque && base.destaque.obs ? '<b>Motivo do destaque:</b> ' + txt(base.destaque.obs) : '')
+      + bloco(t, base, 'Alunos em risco de retenção', base && base.retencao && base.retencao.alunos, '', 'retencao')
       + '<div class="fc-bloco"><b>Projetos / ações para o próximo ano letivo</b>' + linhas(3) + '</div>'
-      + '<div class="fc-bloco"><b>Encaminhamentos:</b> ' + cx + ' Acompanhamento pedagógico individual &nbsp; ' + cx + ' Acompanhamento familiar mais frequente &nbsp; ' + cx + ' Avaliação médica / psicológica &nbsp; ' + cx + ' Outros' + linhas(2) + '</div>'
+      + '<div class="fc-bloco"><b>Encaminhamentos (tipos):</b> ' + ck(encChk.includes('ped_individual')) + ' Acompanhamento pedagógico individual &nbsp; ' + ck(encChk.includes('familia')) + ' Acompanhamento familiar mais frequente &nbsp; ' + ck(encChk.includes('medico')) + ' Avaliação médica / psicológica &nbsp; ' + ck(encChk.includes('outros_enc')) + ' Outros'
+        + (base && base.enc && base.enc.outros ? '<div class="fc-nomes"><b>Outros encaminhamentos (' + base.trimestre + 'º tri):</b> ' + txt(base.enc.outros) + '</div>' : '') + '</div>'
+      + bloco(t, base, 'Acompanhamento pedagógico individual — alunos', base && base.enc && base.enc.ped && base.enc.ped.alunos)
+      + bloco(t, base, 'Conversa com a família — alunos', base && base.enc && base.enc.familia && base.enc.familia.alunos)
+      + bloco(t, base, 'Avaliação médica / psicológica — alunos', base && base.enc && base.enc.medico && base.enc.medico.alunos)
       + '<div class="fc-bloco"><b>Observações sobre O.E.R. e Recuperação Final</b>' + linhas(3) + '</div>'
       + '<div class="fc-sign"><div>Professor Referência</div><div>Coordenação Pedagógica<br>Everton Correa Alves</div><div>Direção</div></div>'
       + '</section>';
