@@ -2334,6 +2334,21 @@ async function init() {
   atualizarResumoInstrumentos();
 }
 
+// ========================== PROFESSORES REFERÊNCIA (3º TRIMESTRE) ==========================
+// Mudanças de professor referência. Valem só para o 3º trimestre (1º e 2º continuam como foram salvos).
+//  - PROF_POR_TURMA: a turma passa a ter este professor, qualquer que seja o nome salvo antes.
+//  - PROF_SUBSTITUICOES: onde estava o professor da esquerda, passa a constar o da direita (casa por nome).
+// Para completar com o nome completo, basta trocar o texto abaixo.
+const PROF_POR_TURMA = { '7ºE': 'Wander' };
+const PROF_SUBSTITUICOES = { 'Fabiana Amaral': 'Maria do Carmo' };
+function professorAtual(turma, salvo){
+  const k = rfNormTurma(turma);
+  for(const [t, nome] of Object.entries(PROF_POR_TURMA)) if(rfNormTurma(t) === k) return nome;
+  const sk = rfNormNome(salvo || '');
+  for(const [antigo, novo] of Object.entries(PROF_SUBSTITUICOES)) if(sk && sk.includes(rfNormNome(antigo))) return novo;
+  return salvo || '';
+}
+
 // ========================== TURMA CHANGE ==========================
 function onTurmaChange() {
   const t = document.getElementById('f-turma').value;
@@ -2372,6 +2387,10 @@ function onTurmaChange() {
       loadFicha({ ...anterior, data:'', _id:undefined });
       showToast(`📋 Dados do ${Number(TRIMESTRE_ATUAL)-1}º trimestre carregados como ponto de partida. Revise e salve.`);
     }
+  }
+  if (TRIMESTRE_ATUAL === '3') {
+    const campo = document.getElementById('f-professor');
+    campo.value = professorAtual(t, campo.value);
   }
   rfAoMudarTurma();
 }
@@ -2695,6 +2714,7 @@ function renderFichaHTML(f) {
   const formatObsPorAluno = list => (list && list.length)
     ? `<div style="margin-top:6px">${list.map(o => `<div><em><strong>${o.aluno && o.aluno.nome ? escHtml(o.aluno.nome) : 'Observação geral'}:</strong> ${escHtml(o.texto)}</em></div>`).join('')}</div>`
     : '';
+  const profNome = String(f.trimestre || TRIMESTRE_ATUAL) === '3' ? professorAtual(f.turma, f.professor) : f.professor;
   const encLabels = {ped_individual:'Acompanhamento pedagógico individual',familia:'Acompanhamento familiar mais frequente',medico:'Avaliação médica / psicológica',outros_enc:'Outros'};
   return `
   <div class="school-header">
@@ -2706,7 +2726,7 @@ function renderFichaHTML(f) {
   <table>
     <tr>
       <td><strong>Data:</strong> ${fmtDate(f.data)}</td>
-      <td><strong>Professor Referência:</strong> ${f.professor || '______________________'}</td>
+      <td><strong>Professor Referência:</strong> ${profNome || '______________________'}</td>
       <td><strong>Turma:</strong> ${f.turma}</td>
     </tr>
     <tr>
@@ -2745,7 +2765,7 @@ function renderFichaHTML(f) {
   ${formatAlunos((f.retencao || {alunos:[]}).alunos)}
   ${formatObsPorAluno((f.retencao || {}).obsPorAluno)}
   <div class="sign-row">
-    <div class="sign-line">Professor Referência<br><br>${f.professor || '______________________________'}</div>
+    <div class="sign-line">Professor Referência<br><br>${profNome || '______________________________'}</div>
     <div class="sign-line">Coordenação Pedagógica<br><br>Everton Correa Alves</div>
     <div class="sign-line">Direção<br><br>______________________________</div>
   </div>`;
@@ -3933,7 +3953,7 @@ async function folhaTurmaHTML(t, semNotas){
     }
     const d = TURMAS[t] || { meninos: 0, meninas: 0, total: 0 };
     const fichaRef = fichasDoTrimestre('3')[t] || fichasDoTrimestre('2')[t] || fichasDoTrimestre('1')[t] || {};
-    const prof = fichaRef.professor || '';
+    const prof = professorAtual(t, fichaRef.professor || '');
     // Ficha de referência dos nomes: a mais recente que tenha algum aluno indicado (senão, a mais recente que existir).
     const temNomes = f => !!f && [f.remanejamento && f.remanejamento.alunos, f.baixo && f.baixo.alunos, f.disciplina && f.disciplina.alunos,
       f.destaque && f.destaque.alunos, f.retencao && f.retencao.alunos, f.enc && f.enc.ped && f.enc.ped.alunos,
