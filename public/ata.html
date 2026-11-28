@@ -1222,33 +1222,34 @@ html.embedded body { background: var(--surface); }
 }
 
 /* Folha impressa do Conselho Final (professor referência) */
-#instr-print-stage .fc-page { font-family: Arial, sans-serif; font-size: 10.5px; color: #000; page-break-after: always; }
-#instr-print-stage .fc-page:last-child { page-break-after: auto; }
-#instr-print-stage .fc-head { text-align: center; font-size: 12px; line-height: 1.5; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 8px; }
-#instr-print-stage .fc-head span { font-size: 10.5px; }
-#instr-print-stage table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+#instr-print-stage .fc-page, .preview-box .fc-page { font-family: Arial, sans-serif; font-size: 10.5px; color: #000; page-break-after: always; }
+#instr-print-stage .fc-page:last-child, .preview-box .fc-page:last-child { page-break-after: auto; }
+#instr-print-stage .fc-head, .preview-box .fc-page .fc-head { text-align: center; font-size: 12px; line-height: 1.5; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 8px; }
+#instr-print-stage .fc-head span, .preview-box .fc-page .fc-head span { font-size: 10.5px; }
+#instr-print-stage table, .preview-box .fc-page table { width: 100%; border-collapse: collapse; margin: 6px 0; }
 #instr-print-stage td, #instr-print-stage th { border: 1px solid #000; padding: 4px 6px; vertical-align: top; font-size: 10.5px; }
-#instr-print-stage th { background: #e6e6e6; }
-#instr-print-stage .c { text-align: center; }
-#instr-print-stage tr { page-break-inside: avoid; }
-#instr-print-stage thead { display: table-header-group; }
-#instr-print-stage h4 { font-size: 11.5px; margin: 10px 0 3px; text-transform: uppercase; }
-#instr-print-stage .fc-crit { font-size: 10px; margin: 2px 0 4px; }
-#instr-print-stage .fc-disc { font-size: 10px; margin-top: 2px; }
-#instr-print-stage .fc-tab td { height: 26px; }
-#instr-print-stage .fc-bloco { margin: 6px 0; page-break-inside: avoid; }
-#instr-print-stage .fc-lin { border-bottom: 1px solid #000; height: 18px; }
-#instr-print-stage .fc-sign { display: flex; gap: 24px; margin-top: 28px; }
-#instr-print-stage .fc-sign div { flex: 1; border-top: 1px solid #000; padding-top: 4px; text-align: center; font-size: 10px; }
-#instr-print-stage .fc-nomes { border: 1.5px solid #000; padding: 4px 8px; margin: 3px 0 2px; min-height: 22px; }
-#instr-print-stage .fc-nomes ol { columns: 2; column-gap: 22px; margin: 0 0 0 16px; padding: 0; }
-#instr-print-stage .fc-nomes li { break-inside: avoid; font-size: 10.5px; line-height: 1.5; }
-#instr-print-stage .fc-nome { font-size: 15px; font-weight: bold; line-height: 1.2; }
-#instr-print-stage .fc-nomes li { font-size: 13px !important; }
-#instr-print-stage .fc-obs { font-size: 9px; font-style: italic; color: #333; line-height: 1.25; margin: 0 0 2px 0; }
-#instr-print-stage .fc-obs-g { font-size: 9.5px; margin-top: 3px; border-top: 1px dotted #666; padding-top: 2px; }
-#instr-print-stage .fc-add { font-size: 9.5px; margin-top: 3px; color: #333; }
+#instr-print-stage th, .preview-box .fc-page th { background: #e6e6e6; }
+#instr-print-stage .c, .preview-box .fc-page .c { text-align: center; }
+#instr-print-stage tr, .preview-box .fc-page tr { page-break-inside: avoid; }
+#instr-print-stage thead, .preview-box .fc-page thead { display: table-header-group; }
+#instr-print-stage h4, .preview-box .fc-page h4 { font-size: 11.5px; margin: 10px 0 3px; text-transform: uppercase; }
+#instr-print-stage .fc-crit, .preview-box .fc-page .fc-crit { font-size: 10px; margin: 2px 0 4px; }
+#instr-print-stage .fc-disc, .preview-box .fc-page .fc-disc { font-size: 10px; margin-top: 2px; }
+#instr-print-stage .fc-tab td, .preview-box .fc-page .fc-tab td { height: 26px; }
+#instr-print-stage .fc-bloco, .preview-box .fc-page .fc-bloco { margin: 6px 0; page-break-inside: avoid; }
+#instr-print-stage .fc-lin, .preview-box .fc-page .fc-lin { border-bottom: 1px solid #000; height: 18px; }
+#instr-print-stage .fc-sign, .preview-box .fc-page .fc-sign { display: flex; gap: 24px; margin-top: 28px; }
+#instr-print-stage .fc-sign div, .preview-box .fc-page .fc-sign div { flex: 1; border-top: 1px solid #000; padding-top: 4px; text-align: center; font-size: 10px; }
+#instr-print-stage .fc-nomes, .preview-box .fc-page .fc-nomes { border: 1.5px solid #000; padding: 4px 8px; margin: 3px 0 2px; min-height: 22px; }
+#instr-print-stage .fc-nomes ol, .preview-box .fc-page .fc-nomes ol { columns: 2; column-gap: 22px; margin: 0 0 0 16px; padding: 0; }
+#instr-print-stage .fc-nomes li, .preview-box .fc-page .fc-nomes li { break-inside: avoid; font-size: 10.5px; line-height: 1.5; }
+#instr-print-stage .fc-nome, .preview-box .fc-page .fc-nome { font-size: 15px; font-weight: bold; line-height: 1.2; }
+#instr-print-stage .fc-nomes li, .preview-box .fc-page .fc-nomes li { font-size: 13px !important; }
+#instr-print-stage .fc-obs, .preview-box .fc-page .fc-obs { font-size: 9px; font-style: italic; color: #333; line-height: 1.25; margin: 0 0 2px 0; }
+#instr-print-stage .fc-obs-g, .preview-box .fc-page .fc-obs-g { font-size: 9.5px; margin-top: 3px; border-top: 1px dotted #666; padding-top: 2px; }
+#instr-print-stage .fc-add, .preview-box .fc-page .fc-add { font-size: 9.5px; margin-top: 3px; color: #333; }
 @page { margin: 12mm; }
+.preview-box .fc-aviso { background:#fef3e2; border:1px solid #f1c27d; color:#7a4a05; border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:12px; }
 </style>
 </head>
 <body>
@@ -2565,11 +2566,20 @@ function limparFormulario() {
 }
 
 // ========================== PREVIEW ==========================
-function renderPreview() {
+async function renderPreview() {
   const val = document.getElementById('prev-turma-sel').value;
   const box = document.getElementById('preview-content');
   if (val === 'geral') { box.innerHTML = renderGeralHTML(); return; }
   const f = fichasDoTrimestre()[val];
+  if (!f && TRIMESTRE_ATUAL === '3' && TURMAS[val]) {
+    // 3º trimestre sem ficha salva: mostra a folha já pré-preenchida com o 2º trimestre + situação de cada aluno.
+    box.innerHTML = '<p class="ph">⏳ Montando a página do 3º trimestre…</p>';
+    const sn = [];
+    const h = await folhaTurmaHTML(val, sn);
+    if (document.getElementById('prev-turma-sel').value !== val || TRIMESTRE_ATUAL !== '3') return;
+    box.innerHTML = '<div class="fc-aviso no-print">Ficha do 3º trimestre ainda <b>não salva</b>. Esta página mostra os dados do 2º trimestre e a situação sugerida pelas notas para cada aluno. Para editar, abra <b>Preenchimento</b> e escolha a turma.' + (sn.length ? ' <b>Sem notas encontradas</b> para esta turma — a situação não pôde ser sugerida.' : '') + '</div>' + h;
+    return;
+  }
   if (!f) {
     box.innerHTML = `<p class="ph">Ficha da turma <strong>${val}</strong> ainda não foi salva no ${TRIMESTRE_ATUAL}º trimestre.</p>`;
     return;
@@ -3648,6 +3658,21 @@ function rfAoMudarTurma(){
   if(TRIMESTRE_ATUAL === '3' && !resFinal.itens.length) rfBuscar(true);
 }
 
+// Texto padrão (editável) da coluna Observação de cada aluno no Resultado Final.
+function rfObsPadrao(t, it){
+  const base = fichasDoTrimestre('2')[t];
+  const emRet = !!(base && base.retencao && (base.retencao.alunos || []).map(normalizarAluno)
+    .some(x => alunoKey(x) === alunoKey(it.aluno) || rfNormNome(x.nome) === rfNormNome(it.aluno.nome)));
+  const oer = ['OER_RF','OER_RISCO'].includes(it.auto);
+  const retido25 = RETIDOS_2025.some(n => rfNormNome(n) === rfNormNome(it.aluno.nome));
+  const p = [];
+  if(oer) p.push('FICA');
+  if(retido25) p.push('RETIDO EM 2025');
+  if(oer && retido25) p.push('Possível bi-retenção?');
+  if(emRet) p.push('Risco de retenção (2º tri)');
+  return p.join(' · ');
+}
+
 async function rfBuscar(silencioso){
   const t = document.getElementById('f-turma').value;
   if(!t){ showToast('⚠️ Selecione a turma primeiro.'); return; }
@@ -3662,7 +3687,7 @@ async function rfBuscar(silencioso){
     }
     const { itens, naoCasados } = rfCalcTurma(t, rows);
     const antigos = new Map(resFinal.itens.map(i => [alunoKey(i.aluno), i]));
-    itens.forEach(n => { const a = antigos.get(alunoKey(n.aluno)); if(a){ n.decisao = a.decisao || ''; n.obs = a.obs || ''; } });
+    itens.forEach(n => { const a = antigos.get(alunoKey(n.aluno)); if(a){ n.decisao = a.decisao || ''; n.obs = a.obs || ''; } else n.obs = rfObsPadrao(t, n); });
     resFinal.itens = itens;
     resFinal.geradoEm = new Date().toISOString();
     const c = rfContagens(resFinal);
@@ -3706,7 +3731,7 @@ function rfRender(){
     const sel = (v, t) => '<option value="' + v + '"' + (it.decisao === v ? ' selected' : '') + '>' + t + '</option>';
     return '<tr>'
       + '<td class="c">' + (i + 1) + '</td>'
-      + '<td><b>' + escHtml(it.aluno.nome) + '</b></td>'
+      + '<td><b style="font-size:15px;line-height:1.2">' + escHtml(it.aluno.nome) + '</b></td>'
       + '<td><span class="rf-badge ' + cls + '">' + RF_AUTO_TXT[it.auto] + '</span></td>'
       + '<td>' + (discs || '—') + '</td>'
       + '<td><select onchange="rfSet(' + i + ',\'decisao\',this.value)">'
@@ -3785,14 +3810,10 @@ function rfSecaoPreview(f){
 // Exemplo: const RETIDOS_2025 = ['Maria da Silva Souza', 'João Pereira Lima'];
 const RETIDOS_2025 = [];
 
-async function imprimirFolhasConselho(){
-  const val = document.getElementById('prev-turma-sel').value;
-  const turmas = val === 'geral' ? Object.keys(TURMAS).sort() : [val];
-  if(!turmas.length){ showToast('⚠️ Nenhuma turma disponível.'); return; }
-  showToast('⏳ Preparando as folhas…');
+async function folhaTurmaHTML(t, semNotas){
   const linhas = n => '<div class="fc-lin"></div>'.repeat(n);
   const cx = '☐';
-  let semNotas = [], html = '';
+  const decOpcoes = ['APTO','RETIDO','OER-Rec. FINAL','FICA','RECLASSIFICAÇÃO'].map(o => cx + ' <b>' + o + '</b>').join('<br>');
   // Nomes já indicados nos trimestres anteriores (ficha mais recente da turma), só de alunos ainda no cadastro.
   const listaNomes = (t, base, arr) => {
     const roster = ((TURMAS[t] || {}).alunos || []).map(normalizarAluno);
@@ -3800,7 +3821,6 @@ async function imprimirFolhasConselho(){
     return ordenarAlunosPorNome((arr || []).map(normalizarAluno))
       .filter(a => !roster.length || ativos.has(alunoKey(a)) || ativosNome.has(rfNormNome(a.nome)));
   };
-  for(const t of turmas){
     let itens = [];
     try{
       const rows = await rfFetchNotas(t, false);
@@ -3849,16 +3869,17 @@ async function imprimirFolhasConselho(){
         .some(x => alunoKey(x) === alunoKey(it.aluno) || rfNormNome(x.nome) === rfNormNome(it.aluno.nome)));
       const oer = ['OER_RF','OER_RISCO'].includes(it.auto);
       const retido25 = RETIDOS_2025.some(n => rfNormNome(n) === rfNormNome(it.aluno.nome));
-      if(!emRet && !oer) return '';
+      if(!emRet && !oer && !retido25) return '';
       const neg = t => '<div class="fc-obs" style="font-style:normal;font-size:10.5px"><b>' + t + '</b></div>';
-      return (oer ? neg('Fica em O.E.R./Rec. Final') : '')
+      return (oer ? neg('FICA') : '')
+        + (retido25 ? neg('RETIDO EM 2025') : '')
         + (oer && retido25 ? neg('Possível bi-retenção?') : '')
         + (emRet ? '<div class="fc-obs" style="font-style:normal"><b>Risco de retenção (' + base.trimestre + 'º tri)</b></div>'
             + obsAluno('retencao', it.aluno).map(o => '<div class="fc-obs">' + txt(o) + '</div>').join('') : '');
     };
     const corpo = itens.map((it, i) => {
       const sug = it.auto === 'PROG' ? '<b>Progressão</b>'
-        : it.auto === 'PROG_POSS' ? '<b>Possível progressão</b> (3º tri em andamento)'
+        : it.auto === 'PROG_POSS' ? '<b>PROGRESSÃO</b>'
         : it.auto === 'OER_RF' ? '<b>O.E.R. e Rec. Final</b>'
         : it.auto === 'OER_RISCO' ? '<b>Risco de O.E.R.</b> (3º tri em andamento)'
         : it.auto === 'PEND' ? '<b>Notas pendentes</b>' : '<b>Sem notas lançadas</b>';
@@ -3866,18 +3887,18 @@ async function imprimirFolhasConselho(){
         + (it.pend.length ? (it.disc.length ? '<br>' : '') + it.pend.map(RF_PEND_TXT).join('<br>') : '');
       return '<tr><td class="c">' + (i + 1) + '</td><td class="fc-nome">' + escHtml(it.aluno.nome) + '</td>'
         + '<td>' + sug + (discs ? '<div class="fc-disc">' + discs + '</div>' : '') + '</td>'
-        + '<td>' + cx + ' Confirma<br>' + cx + ' Altera para: ' + cx + ' Prog. ' + cx + ' O.E.R./RF</td>'
-        + '<td>' + obsSituacao(it) + '</td></tr>';
+        + '<td>' + decOpcoes + '</td>'
+        + '<td>' + obsSituacao(it) + '</td><td></td></tr>';
     }).join('');
-    html += '<section class="fc-page">'
+    return '<section class="fc-page">'
       + '<div class="fc-head"><b>ESCOLA MUNICIPAL GERALDO TEIXEIRA DA COSTA</b><br>CONSELHO DE CLASSE FINAL — 3º TRIMESTRE 2026<br><span>Folha de registro do Professor Referência — Progressão, O.E.R. e Recuperação Final</span></div>'
       + '<table class="fc-id"><tr><td><b>Turma:</b> ' + escHtml(t) + '</td><td><b>Professor Referência:</b> ' + (prof ? escHtml(prof) : '________________________') + '</td><td><b>Data:</b> ___/___/______</td></tr>'
       + '<tr><td><b>Meninos:</b> ' + d.meninos + '</td><td><b>Meninas:</b> ' + d.meninas + '</td><td><b>Total:</b> ' + d.total + '</td></tr></table>'
       + '<h4>1. Situação dos alunos — confirmar ou alterar</h4>'
       + '<p class="fc-crit">Sugestão calculada pelas notas do app Análise Trimestral. <b>3º trimestre lançado:</b> Progressão = 60 ou mais na soma dos 3 trimestres em todas as disciplinas; O.E.R. e Recuperação Final (processos concomitantes) = alguma disciplina abaixo de 60. <b>3º trimestre em andamento:</b> precisa de até 24 pontos no 3º em todas as disciplinas = possível progressão; precisa de mais de 24 em alguma = risco de O.E.R. (* nota do 1º ou 2º ainda não lançada). Sugestão: <b>' + c.prog + '</b> em progressão (' + c.poss + ' possível) · <b>' + c.oer + '</b> em O.E.R./Rec. Final (' + c.risco + ' em risco) · <b>' + c.def + '</b> a definir.</p>'
-      + '<table class="fc-tab"><thead><tr><th class="c" style="width:4%">Nº</th><th style="width:34%">Aluno</th><th style="width:25%">Sugestão pelas notas<br>(disciplinas abaixo de 60)</th><th style="width:20%">Decisão do Conselho</th><th style="width:17%">Observação</th></tr></thead><tbody>'
-      + (corpo || '<tr><td colspan="5"><i>Nenhum aluno cadastrado.</i></td></tr>')
-      + '<tr><td class="c">' + (itens.length + 1) + '</td><td><i style="font-size:9px;color:#444">Aluno não listado (matrícula nova):</i></td><td></td><td>' + cx + ' Confirma<br>' + cx + ' Altera para: ' + cx + ' Prog. ' + cx + ' O.E.R./RF</td><td></td></tr>'
+      + '<table class="fc-tab"><thead><tr><th class="c" style="width:4%">Nº</th><th style="width:30%">Aluno</th><th style="width:21%">Sugestão pelas notas<br>(disciplinas abaixo de 60)</th><th style="width:19%">Decisão do Conselho</th><th style="width:13%">Observação</th><th style="width:13%">Observações 2</th></tr></thead><tbody>'
+      + (corpo || '<tr><td colspan="6"><i>Nenhum aluno cadastrado.</i></td></tr>')
+      + '<tr><td class="c">' + (itens.length + 1) + '</td><td><i style="font-size:9px;color:#444">Aluno não listado (matrícula nova):</i></td><td></td><td>' + decOpcoes + '</td><td></td><td></td></tr>'
       + '</tbody></table>'
       + '<h4>2. Demais registros do Conselho</h4>'
       + (base ? '<p class="fc-crit"><b>Folha pré-preenchida com os dados do ' + base.trimestre + 'º trimestre</b> (nomes, observações por aluno, justificativas e encaminhamentos marcados). <b>Risque</b> o que não se aplica mais e <b>acrescente</b> o que for novo nas linhas abaixo de cada quadro.</p>' : '')
@@ -3898,7 +3919,15 @@ async function imprimirFolhasConselho(){
       + '<div class="fc-bloco"><b>Observações sobre O.E.R. e Recuperação Final</b>' + linhas(3) + '</div>'
       + '<div class="fc-sign"><div>Professor Referência</div><div>Coordenação Pedagógica<br>Everton Correa Alves</div><div>Direção</div></div>'
       + '</section>';
-  }
+}
+
+async function imprimirFolhasConselho(){
+  const val = document.getElementById('prev-turma-sel').value;
+  const turmas = val === 'geral' ? Object.keys(TURMAS).sort() : [val];
+  if(!turmas.length){ showToast('⚠️ Nenhuma turma disponível.'); return; }
+  showToast('⏳ Preparando as folhas…');
+  let semNotas = [], html = '';
+  for(const t of turmas) html += await folhaTurmaHTML(t, semNotas);
   document.getElementById('instr-print-stage').innerHTML = html;
   document.body.classList.add('instr-print-mode');
   if(semNotas.length) showToast('⚠️ Sem notas encontradas para: ' + semNotas.join(', ') + '. A folha sai sem sugestão.');
