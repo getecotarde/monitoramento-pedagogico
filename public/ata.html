@@ -1190,6 +1190,57 @@ body.instr-print-mode #instr-print-stage { display: block !important; }
 html.embedded .app-header { display: none; }
 html.embedded .nav-bar { top: 0; }
 html.embedded body { background: var(--surface); }
+
+/* ──────────── RESULTADO FINAL (3º TRIMESTRE) ──────────── */
+.rf-wrap { overflow-x: auto; margin-top: 10px; }
+.rf-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.rf-table th, .rf-table td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; vertical-align: top; }
+.rf-table th { background: var(--surface); font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-2); }
+.rf-table .c { text-align: center; }
+.rf-table select, .rf-table input[type=text] { width: 100%; min-width: 130px; font-size: 12.5px; padding: 6px 8px; }
+.rf-sum { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
+.rf-pill { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; font-size: 12px; }
+.rf-pill.prog { background: var(--teal-lt); color: var(--teal); border-color: transparent; }
+.rf-pill.oer { background: var(--amber-lt); color: var(--amber); border-color: transparent; }
+.rf-pill.def { background: var(--red-lt); color: var(--red); border-color: transparent; }
+.rf-badge { display: inline-block; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.rf-badge.prog { background: var(--teal-lt); color: var(--teal); }
+.rf-badge.oer { background: var(--amber-lt); color: var(--amber); }
+.rf-badge.def { background: var(--red-lt); color: var(--red); }
+.preview-box h4.rf-sub { font-size: 12px; font-weight: 700; margin: 14px 0 4px; color: var(--ink); }
+.preview-box p.rf-crit { font-size: 12px; text-align: justify; }
+.preview-box p.rf-nota { font-size: 11px; color: var(--ink-2); margin: 2px 0 0; }
+.preview-box ol.rf-lista { columns: 2; column-gap: 28px; margin: 4px 0 4px 20px; font-size: 12px; }
+.preview-box ol.rf-lista.rf-um { columns: 1; }
+.preview-box ol.rf-lista li { break-inside: avoid; }
+.preview-box table .c, .preview-box table th.c { text-align: center; }
+.preview-box table.rf-resumo th { text-align: center; }
+@media print {
+  .preview-box tr { page-break-inside: avoid; }
+  .preview-box thead { display: table-header-group; }
+  .preview-box h3, .preview-box h4 { page-break-after: avoid; }
+}
+
+/* Folha impressa do Conselho Final (professor referência) */
+#instr-print-stage .fc-page { font-family: Arial, sans-serif; font-size: 10.5px; color: #000; page-break-after: always; }
+#instr-print-stage .fc-page:last-child { page-break-after: auto; }
+#instr-print-stage .fc-head { text-align: center; font-size: 12px; line-height: 1.5; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 8px; }
+#instr-print-stage .fc-head span { font-size: 10.5px; }
+#instr-print-stage table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+#instr-print-stage td, #instr-print-stage th { border: 1px solid #000; padding: 4px 6px; vertical-align: top; font-size: 10.5px; }
+#instr-print-stage th { background: #e6e6e6; }
+#instr-print-stage .c { text-align: center; }
+#instr-print-stage tr { page-break-inside: avoid; }
+#instr-print-stage thead { display: table-header-group; }
+#instr-print-stage h4 { font-size: 11.5px; margin: 10px 0 3px; text-transform: uppercase; }
+#instr-print-stage .fc-crit { font-size: 10px; margin: 2px 0 4px; }
+#instr-print-stage .fc-disc { font-size: 10px; margin-top: 2px; }
+#instr-print-stage .fc-tab td { height: 26px; }
+#instr-print-stage .fc-bloco { margin: 6px 0; page-break-inside: avoid; }
+#instr-print-stage .fc-lin { border-bottom: 1px solid #000; height: 18px; }
+#instr-print-stage .fc-sign { display: flex; gap: 24px; margin-top: 28px; }
+#instr-print-stage .fc-sign div { flex: 1; border-top: 1px solid #000; padding-top: 4px; text-align: center; font-size: 10px; }
+@page { margin: 12mm; }
 </style>
 </head>
 <body>
@@ -1550,6 +1601,27 @@ html.embedded body { background: var(--surface); }
       </div>
     </div>
 
+    <div class="card" id="card-resultado-final" style="display:none">
+      <div class="card-header blue">
+        <div class="card-icon blue">🏁</div>
+        <div>
+          <div class="card-title">Resultado Final — Progressão, O.E.R. e Recuperação Final</div>
+          <div class="card-subtitle">Calculado com as notas do app Análise Trimestral (soma dos 3 trimestres)</div>
+        </div>
+      </div>
+      <p class="hint" style="margin-bottom:12px">Progressão: nota total anual ≥ 60 em todas as disciplinas (Literatura não entra, como na Análise Trimestral). Quem tem alguma disciplina abaixo de 60 segue para O.E.R. e Recuperação Final, processos concomitantes. O Conselho pode ajustar a situação de cada aluno.</p>
+      <div class="btn-row" style="margin-top:0;margin-bottom:10px">
+        <button type="button" class="btn btn-primary btn-sm" onclick="rfBuscar(false)">🔄 Buscar / atualizar notas</button>
+      </div>
+      <div id="rf-status" class="hint"></div>
+      <div id="rf-resumo"></div>
+      <div class="rf-wrap" id="rf-tabela"></div>
+      <div class="field" style="margin-top:14px">
+        <label>Observações do Conselho sobre o resultado final</label>
+        <textarea id="rf-obs" oninput="resFinal.obs=this.value" placeholder="Ex.: encaminhamentos de O.E.R./Recuperação Final, prazos, combinados com as famílias..."></textarea>
+      </div>
+    </div>
+
     <div class="btn-row">
       <button class="btn btn-primary" onclick="salvarFicha()">💾 Salvar Ficha</button>
       <button class="btn btn-success" onclick="showView('preview')">👁️ Pré-visualizar</button>
@@ -1577,10 +1649,11 @@ html.embedded body { background: var(--surface); }
           <div class="btn-row" style="margin-top:0">
             <button class="btn btn-primary" onclick="renderPreview()">🔄 Atualizar</button>
             <button class="btn btn-accent" onclick="window.print()">🖨️ Imprimir / PDF</button>
+            <button class="btn btn-outline" onclick="imprimirFolhasConselho()" title="Folha por turma para o professor referência preencher no Conselho Final">📝 Folha do Conselho Final (professor)</button>
           </div>
         </div>
       </div>
-      <p class="hint" style="margin-top:10px">Para salvar como PDF: use "Imprimir → Salvar como PDF" no seu navegador.</p>
+      <p class="hint" style="margin-top:10px">Para salvar como PDF: use "Imprimir → Salvar como PDF" no seu navegador. O botão "Folha do Conselho Final" imprime, para a turma selecionada (ou para todas, no Resumo Geral), a folha do professor referência com a situação sugerida pelas notas para confirmar.</p>
     </div>
 
     <div class="preview-box" id="preview-content">
@@ -1991,7 +2064,9 @@ function fichaToRow(f){
     enc_ped_alunos: f.enc.ped.alunos,
     enc_familia_alunos: f.enc.familia.alunos,
     enc_medico_alunos: f.enc.medico.alunos,
-    enc_outros: f.enc.outros || null
+    enc_outros: f.enc.outros || null,
+    // Só o 3º trimestre grava esta coluna (precisa do ALTER TABLE descrito no módulo Resultado Final)
+    ...(Number(f.trimestre) === 3 && f.resultadoFinal ? { resultado_final: f.resultadoFinal } : {})
   };
 }
 
@@ -2024,14 +2099,16 @@ function rowToFicha(row){
       medico:  { alunos: row.enc_medico_alunos||[] },
       outros:  row.enc_outros||''
     },
+    resultadoFinal: row.resultado_final || null,
     _id: row.id
   };
 }
 
 // Upsert (insere ou atualiza) pela chave única (turma, trimestre) — precisa
 // da constraint UNIQUE(turma, trimestre) criada no SQL da tabela.
-async function sbUpsertAta(f){
+async function sbUpsertAtaRaw(f, semRF){
   const row = fichaToRow(f);
+  if(semRF) delete row.resultado_final;
   const r = await fetch(`${SUPABASE_URL}/rest/v1/atas_conselho?on_conflict=turma,trimestre`, {
     method: 'POST',
     headers: {
@@ -2044,6 +2121,16 @@ async function sbUpsertAta(f){
   });
   const data = await r.json();
   return { data, error: r.ok ? null : data };
+}
+// Se a coluna resultado_final ainda não existir no Supabase, grava o restante da ficha
+// e avisa (em vez de perder a ata inteira).
+async function sbUpsertAta(f){
+  let res = await sbUpsertAtaRaw(f, false);
+  if(res.error && Number(f.trimestre) === 3 && f.resultadoFinal && JSON.stringify(res.error).includes('resultado_final')){
+    res = await sbUpsertAtaRaw(f, true);
+    res.semResultadoFinal = !res.error;
+  }
+  return res;
 }
 
 async function carregarFichasDoSupabase(){
@@ -2095,6 +2182,7 @@ function onTrimestreChange(){
   limparFormulario();
   updatePrevSel();
   updateGeralStats();
+  rfAtualizarVisibilidade();
   const view = document.querySelector('.view.active')?.id;
   if(view === 'view-preview') renderPreview();
 }
@@ -2121,6 +2209,7 @@ async function init() {
   }
   await carregarFichasDoSupabase();
   atualizarDisponibilidadeTrimestre3();
+  rfAtualizarVisibilidade();
   Object.keys(TURMAS).forEach(t => {
     sel.innerHTML += `<option value="${t}">${t} (${TURMAS[t].total} alunos)</option>`;
     prevSel.innerHTML += `<option value="${t}">${t}</option>`;
@@ -2175,6 +2264,7 @@ function onTurmaChange() {
       showToast(`📋 Dados do ${Number(TRIMESTRE_ATUAL)-1}º trimestre carregados como ponto de partida. Revise e salve.`);
     }
   }
+  rfAoMudarTurma();
 }
 
 // Recarrega meninos/meninas/total com o número atual do cadastro da turma
@@ -2382,6 +2472,7 @@ async function salvarFicha() {
       medico: { alunos: [...selectedAlunos.medico] },
       outros: document.getElementById('f-outros-enc').value
     },
+    resultadoFinal: TRIMESTRE_ATUAL === '3' ? rfParaSalvar() : null,
     // Reaproveita o ID só se já existir uma ficha SALVA para esta turma
     // NESTE trimestre — dados herdados do trimestre anterior (ainda não
     // salvos) não têm _id, então viram um registro novo, correto.
@@ -2393,10 +2484,11 @@ async function salvarFicha() {
   atualizarDisponibilidadeTrimestre3();
 
   try {
-    const { data, error } = await sbUpsertAta(f);
+    const { data, error, semResultadoFinal } = await sbUpsertAta(f);
     if(error) throw error;
     if(Array.isArray(data) && data[0]) fichasDoTrimestre()[t]._id = data[0].id;
-    showToast(`✅ Ficha da turma ${t} (${TRIMESTRE_ATUAL}º trimestre) salva na nuvem!`);
+    if(semResultadoFinal) showToast('⚠️ Ficha salva, mas SEM o Resultado Final: rode no Supabase  ALTER TABLE atas_conselho ADD COLUMN IF NOT EXISTS resultado_final jsonb;  e salve de novo.');
+    else showToast(`✅ Ficha da turma ${t} (${TRIMESTRE_ATUAL}º trimestre) salva na nuvem!`);
   } catch(e){
     console.warn('Não foi possível salvar a ficha no Supabase.', e);
     showToast(`⚠️ Ficha da turma ${t} salva só neste computador — sem conexão com o servidor.`);
@@ -2438,6 +2530,7 @@ function loadFicha(f) {
     }));
     renderObsVinculada(k);
   });
+  rfCarregarDaFicha(f);
 }
 
 function limparCampos() {
@@ -2451,6 +2544,7 @@ function limparCampos() {
   document.getElementById('f-remanejamento-na').checked = false;
   toggleRemanejamentoNA();
   OBS_VINC_KEYS.forEach(k => { obsVinculada[k] = []; renderObsVinculada(k); });
+  rfLimpar();
 }
 
 function limparFormulario() {
@@ -2488,6 +2582,7 @@ function renderFichaHTML(f) {
   <div class="school-header">
     <h2>ESCOLA MUNICIPAL GERALDO TEIXEIRA DA COSTA</h2>
     <p><strong>CONSELHO DE CLASSE — ${f.trimestre || TRIMESTRE_ATUAL}º TRIMESTRE 2026</strong></p>
+    ${String(f.trimestre || TRIMESTRE_ATUAL) === '3' ? '<p><strong>Conselho Final — Progressão, O.E.R. e Recuperação Final</strong></p>' : ''}
     <p>Coordenação Pedagógica: Everton Correa Alves</p>
   </div>
   <table>
@@ -2502,6 +2597,7 @@ function renderFichaHTML(f) {
       <td><strong>Total:</strong> ${f.total}</td>
     </tr>
   </table>
+  ${rfSecaoPreview(f)}
   <h3>PERFIL DA TURMA</h3>
   <p>${f.perfil || '<em>Não preenchido</em>'}</p>
   <h3>INDICAÇÕES PARA REMANEJAMENTO</h3>
@@ -2543,7 +2639,11 @@ function renderGeralHTML() {
   // Usa o total que foi registrado (e pode ter sido corrigido à mão) NA
   // FICHA deste trimestre — não o número "ao vivo" da turma agora, que pode
   // já ter mudado por causa de entradas/saídas em outro trimestre.
+  const rfCols = saved.some(f => f.resultadoFinal && f.resultadoFinal.itens && f.resultadoFinal.itens.length);
+  const rfTot = { prog: 0, oer: 0, def: 0 };
   let rows = saved.map(f => {
+    const rfc = (rfCols && f.resultadoFinal && f.resultadoFinal.itens) ? rfContagens(f.resultadoFinal) : null;
+    if(rfc){ rfTot.prog += rfc.prog; rfTot.oer += rfc.oer; rfTot.def += rfc.def; }
     return `
     <tr>
       <td><strong>${f.turma}</strong></td>
@@ -2554,6 +2654,7 @@ function renderGeralHTML() {
       <td style="text-align:center">${f.destaque.alunos.length}</td>
       <td style="text-align:center">${f.remanejamento.alunos.length}</td>
       <td style="text-align:center">${((f.retencao||{}).alunos||[]).length}</td>
+      ${rfCols ? (rfc ? `<td style="text-align:center">${rfc.prog}</td><td style="text-align:center">${rfc.oer}</td><td style="text-align:center">${rfc.def}</td>` : '<td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">—</td>') : ''}
     </tr>`;
   }).join('');
   const totGeral = saved.reduce((s,f)=>s+f.total,0);
@@ -2570,7 +2671,7 @@ function renderGeralHTML() {
   </div>
   <table>
     <thead>
-      <tr><th>Turma</th><th>Prof. Referência</th><th>Total</th><th>Baixo Aprov.</th><th>Disciplina</th><th>Destaque</th><th>Remanejamento</th><th>Risco Retenção</th></tr>
+      <tr><th>Turma</th><th>Prof. Referência</th><th>Total</th><th>Baixo Aprov.</th><th>Disciplina</th><th>Destaque</th><th>Remanejamento</th><th>Risco Retenção</th>${rfCols ? '<th>Progressão</th><th>O.E.R. / Rec. Final</th><th>A definir</th>' : ''}</tr>
     </thead>
     <tbody>
       ${rows}
@@ -2582,6 +2683,7 @@ function renderGeralHTML() {
         <td style="text-align:center">${totDest}</td>
         <td style="text-align:center">${totRemanj}</td>
         <td style="text-align:center">${totRetenc}</td>
+        ${rfCols ? `<td style="text-align:center">${rfTot.prog}</td><td style="text-align:center">${rfTot.oer}</td><td style="text-align:center">${rfTot.def}</td>` : ''}
       </tr>
     </tbody>
   </table>`;
@@ -3345,6 +3447,351 @@ function showView(id) {
   if (id === 'preview') renderPreview();
   if (id === 'geral') updateGeralStats();
   if (id === 'instrumentos') renderQuadroGeralInstrumentos();
+}
+
+// ========================== RESULTADO FINAL — 3º TRIMESTRE ==========================
+// Conselho Final: define Progressão (soma dos 3 trimestres >= 60 em TODAS as disciplinas)
+// e O.E.R. + Recuperação Final (processos concomitantes) para quem tem alguma disciplina
+// abaixo de 60. As notas vêm do app Análise Trimestral, que as grava na tabela
+// "notas_trimestrais" do Supabase (a mesma regra de cálculo dele é usada aqui:
+// nota total do trimestre = maior entre nota e recuperação; Literatura não entra).
+//
+// Para gravar o resultado na ficha, rode UMA vez no Supabase (SQL Editor):
+//   ALTER TABLE atas_conselho ADD COLUMN IF NOT EXISTS resultado_final jsonb;
+const RF_MEDIA_ANUAL = 60;
+const RF_TRI_PASS = [18, 18, 24];
+let resFinal = { itens: [], obs: '', geradoEm: '' };
+const RF_CACHE = {};
+
+function rfNormTurma(n){
+  return String(n||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/[°º]/g,'O').replace(/\s+/g,'').trim();
+}
+function rfNormNome(s){
+  return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toUpperCase();
+}
+function rfIsLiteratura(name){
+  return /LITERAT/i.test(String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,''));
+}
+const RF_BAIXAS = new Set(['de','da','do','das','dos','e','a','o','em']);
+function rfTitulo(s){
+  return String(s||'').toLowerCase().split(' ').map((w,i)=> (i>0 && RF_BAIXAS.has(w)) ? w : w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+}
+const rfArred = v => Math.round(v*100)/100;
+
+// Nota total de UM trimestre (idx 0..2): usa nota_total gravada pela Análise; se faltar, recalcula.
+function rfTotalTri(r, idx){
+  if(r.nota_total !== null && r.nota_total !== undefined && r.nota_total !== '' && !isNaN(Number(r.nota_total))) return Number(r.nota_total);
+  const vazio = v => v===null || v===undefined || v==='' || v==='S' || v==='-';
+  if(vazio(r.nota)) return null;
+  const n = Number(r.nota); if(isNaN(n)) return null;
+  if(n >= RF_TRI_PASS[idx]) return n;
+  if(vazio(r.recuperacao) || r.recuperacao==='X') return n;
+  const rec = Number(r.recuperacao);
+  return isNaN(rec) ? n : Math.max(n, rec);
+}
+
+// Situação de UM aluno a partir das linhas dele em notas_trimestrais.
+function rfCalcAluno(rows){
+  const porDisc = {};
+  rows.forEach(r=>{
+    if(rfIsLiteratura(r.disciplina)) return;
+    const idx = Number(r.trimestre) - 1;
+    if(!(idx >= 0 && idx <= 2)) return;
+    const d = porDisc[r.disciplina] || (porDisc[r.disciplina] = [null,null,null]);
+    const v = rfTotalTri(r, idx);
+    if(v !== null) d[idx] = v;
+  });
+  const nomes = Object.keys(porDisc).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const disc = [], pend = [];
+  nomes.forEach(nome=>{
+    const t = porDisc[nome];
+    const faltam = [0,1,2].filter(i=>t[i]===null).map(i=>i+1);
+    const ta = rfArred(t.reduce((s,v)=>s+(v||0),0));
+    if(faltam.length) pend.push({ d:nome, t, ta, faltam });
+    else if(ta < RF_MEDIA_ANUAL) disc.push({ d:nome, t, ta, falta: rfArred(RF_MEDIA_ANUAL - ta) });
+  });
+  let auto;
+  if(!nomes.length) auto = 'SEM_NOTAS';
+  else if(disc.length) auto = 'OER_RF';
+  else if(pend.length) auto = 'PEND';
+  else auto = 'PROG';
+  return { auto, disc, pend, nDisc: nomes.length };
+}
+
+async function rfFetchNotas(turma, force){
+  const chave = rfNormTurma(turma);
+  if(!force && RF_CACHE[chave]) return RF_CACHE[chave];
+  const cols = 'aluno_nome,turma,disciplina,trimestre,nota,recuperacao,nota_total,nota_maxima';
+  const paginar = async (filtro, ordem) => {
+    const out = [], page = 1000;
+    for(let off=0; ; off+=page){
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/notas_trimestrais?select=${cols}${filtro}&order=${ordem}&limit=${page}&offset=${off}`, {
+        headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+      });
+      const rows = await r.json().catch(()=>null);
+      if(!r.ok || !Array.isArray(rows)) throw new Error('erro ' + r.status + ' ao ler notas_trimestrais');
+      out.push(...rows);
+      if(rows.length < page) break;
+    }
+    return out;
+  };
+  let rows = await paginar('&turma=eq.' + encodeURIComponent(turma), 'aluno_nome.asc,disciplina.asc,trimestre.asc');
+  if(!rows.length){
+    // O nome da turma pode estar grafado diferente (espaço, º/°): busca tudo e compara normalizado.
+    const todas = await paginar('', 'turma.asc,aluno_nome.asc,disciplina.asc,trimestre.asc');
+    rows = todas.filter(r => rfNormTurma(r.turma) === chave);
+  }
+  RF_CACHE[chave] = rows;
+  return rows;
+}
+
+// Cruza o cadastro da turma (alunos ativos) com as notas.
+function rfCalcTurma(turma, rows){
+  const porNome = new Map();
+  rows.forEach(r=>{
+    const k = rfNormNome(r.aluno_nome);
+    if(!porNome.has(k)) porNome.set(k, []);
+    porNome.get(k).push(r);
+  });
+  const alunos = ((TURMAS[turma] || {}).alunos || []).map(normalizarAluno);
+  const usados = new Set();
+  const itens = ordenarAlunosPorNome(alunos).map(a=>{
+    const k = rfNormNome(a.nome);
+    if(porNome.has(k)) usados.add(k);
+    const c = rfCalcAluno(porNome.get(k) || []);
+    return { aluno: { nome: a.nome, matricula: a.matricula ?? null }, ...c, decisao: '', obs: '' };
+  });
+  const naoCasados = [...porNome.keys()].filter(k => !usados.has(k));
+  return { itens, naoCasados };
+}
+
+// Situação considerada pelo Conselho: a decisão manual, ou a automática (quando definida pelas notas).
+function rfSituacaoEfetiva(it){
+  return it.decisao || ((it.auto === 'PROG' || it.auto === 'OER_RF') ? it.auto : '');
+}
+function rfContagens(rf){
+  const c = { total: rf.itens.length, prog: 0, oer: 0, def: 0 };
+  rf.itens.forEach(it=>{
+    const s = rfSituacaoEfetiva(it);
+    if(s === 'PROG') c.prog++; else if(s === 'OER_RF') c.oer++; else c.def++;
+  });
+  return c;
+}
+const RF_AUTO_TXT = {
+  PROG: 'Progressão', OER_RF: 'O.E.R. e Rec. Final',
+  PEND: 'Notas pendentes', SEM_NOTAS: 'Sem notas'
+};
+
+// ---------- tela de preenchimento ----------
+function rfAtualizarVisibilidade(){
+  const card = document.getElementById('card-resultado-final');
+  if(card) card.style.display = (TRIMESTRE_ATUAL === '3') ? '' : 'none';
+}
+function rfLimpar(){
+  resFinal = { itens: [], obs: '', geradoEm: '' };
+  const st = document.getElementById('rf-status'); if(st) st.textContent = '';
+  rfRender();
+}
+function rfCarregarDaFicha(f){
+  const rf = f && f.resultadoFinal;
+  resFinal = rf
+    ? JSON.parse(JSON.stringify({ itens: rf.itens || [], obs: rf.obs || '', geradoEm: rf.geradoEm || '' }))
+    : { itens: [], obs: '', geradoEm: '' };
+  rfRender();
+}
+function rfParaSalvar(){
+  return resFinal.itens.length || resFinal.obs ? JSON.parse(JSON.stringify(resFinal)) : null;
+}
+function rfAoMudarTurma(){
+  rfAtualizarVisibilidade();
+  if(TRIMESTRE_ATUAL === '3' && !resFinal.itens.length) rfBuscar(true);
+}
+
+async function rfBuscar(silencioso){
+  const t = document.getElementById('f-turma').value;
+  if(!t){ showToast('⚠️ Selecione a turma primeiro.'); return; }
+  const st = document.getElementById('rf-status');
+  st.textContent = '⏳ Buscando notas na Análise Trimestral…';
+  try{
+    const rows = await rfFetchNotas(t, !silencioso);
+    if(document.getElementById('f-turma').value !== t) return; // trocou de turma durante a busca
+    if(!rows.length){
+      st.innerHTML = '⚠️ Nenhuma nota da turma <b>' + escHtml(t) + '</b> foi encontrada. Importe o PDF da turma no app Análise Trimestral e tente de novo.';
+      return;
+    }
+    const { itens, naoCasados } = rfCalcTurma(t, rows);
+    const antigos = new Map(resFinal.itens.map(i => [alunoKey(i.aluno), i]));
+    itens.forEach(n => { const a = antigos.get(alunoKey(n.aluno)); if(a){ n.decisao = a.decisao || ''; n.obs = a.obs || ''; } });
+    resFinal.itens = itens;
+    resFinal.geradoEm = new Date().toISOString();
+    const c = rfContagens(resFinal);
+    let msg = '✅ Notas carregadas: ' + c.total + ' alunos — ' + c.prog + ' em progressão, ' + c.oer + ' em O.E.R./Rec. Final' + (c.def ? ', ' + c.def + ' a definir' : '') + '. Lembre-se de salvar a ficha.';
+    if(naoCasados.length) msg += '<br>⚠️ Nomes nas notas sem correspondência no cadastro da turma (conferir grafia/transferência): ' + naoCasados.map(escHtml).join('; ') + '.';
+    st.innerHTML = msg;
+  }catch(e){
+    console.error(e);
+    st.textContent = '⚠️ Não foi possível buscar as notas: ' + e.message;
+  }
+  rfRender();
+}
+
+function rfSet(i, campo, valor){
+  const it = resFinal.itens[i]; if(!it) return;
+  it[campo] = valor;
+  if(campo === 'decisao') rfRender();
+}
+
+function rfRender(){
+  const box = document.getElementById('rf-tabela'); if(!box) return;
+  const obs = document.getElementById('rf-obs');
+  if(obs && obs.value !== (resFinal.obs || '')) obs.value = resFinal.obs || '';
+  const res = document.getElementById('rf-resumo');
+  if(!resFinal.itens.length){
+    if(res) res.innerHTML = '';
+    box.innerHTML = '<p class="hint">Escolha a turma e clique em “Buscar / atualizar notas”.</p>';
+    return;
+  }
+  const c = rfContagens(resFinal);
+  res.innerHTML = '<div class="rf-sum">'
+    + '<span class="rf-pill"><b>' + c.total + '</b> alunos</span>'
+    + '<span class="rf-pill prog"><b>' + c.prog + '</b> progressão</span>'
+    + '<span class="rf-pill oer"><b>' + c.oer + '</b> O.E.R. e Rec. Final</span>'
+    + (c.def ? '<span class="rf-pill def"><b>' + c.def + '</b> a definir</span>' : '')
+    + '</div>';
+  const linhas = resFinal.itens.map((it, i)=>{
+    const cls = it.auto === 'PROG' ? 'prog' : it.auto === 'OER_RF' ? 'oer' : 'def';
+    const discs = it.disc.map(d => escHtml(rfTitulo(d.d)) + ': <b>' + d.ta + '</b> (faltam ' + d.falta + ')').join('<br>')
+      + (it.pend && it.pend.length ? (it.disc.length ? '<br>' : '') + it.pend.map(d => '<i>' + escHtml(rfTitulo(d.d)) + ': sem nota no ' + d.faltam.map(x => x + 'º').join(' e ') + ' trim.</i>').join('<br>') : '');
+    const sel = (v, t) => '<option value="' + v + '"' + (it.decisao === v ? ' selected' : '') + '>' + t + '</option>';
+    return '<tr>'
+      + '<td class="c">' + (i + 1) + '</td>'
+      + '<td><b>' + escHtml(it.aluno.nome) + '</b></td>'
+      + '<td><span class="rf-badge ' + cls + '">' + RF_AUTO_TXT[it.auto] + '</span></td>'
+      + '<td>' + (discs || '—') + '</td>'
+      + '<td><select onchange="rfSet(' + i + ',\'decisao\',this.value)">'
+        + sel('', it.auto === 'PROG' || it.auto === 'OER_RF' ? 'Conforme as notas' : '— definir —')
+        + sel('PROG', 'Progressão') + sel('OER_RF', 'O.E.R. e Rec. Final') + '</select></td>'
+      + '<td><input type="text" value="' + escHtml(it.obs || '') + '" oninput="rfSet(' + i + ',\'obs\',this.value)" placeholder="Observação (opcional)"></td>'
+      + '</tr>';
+  }).join('');
+  box.innerHTML = '<table class="rf-table"><thead><tr><th class="c">#</th><th>Aluno</th><th>Pelas notas</th><th>Disciplinas abaixo de 60 (soma dos 3 trimestres)</th><th>Decisão do Conselho</th><th>Observação</th></tr></thead><tbody>' + linhas + '</tbody></table>';
+}
+
+// ---------- ata impressa / pré-visualização ----------
+function rfSecaoPreview(f){
+  if(String(f.trimestre || TRIMESTRE_ATUAL) !== '3') return '';
+  const rf = f.resultadoFinal;
+  if(!rf || !rf.itens || !rf.itens.length){
+    return '<h3>RESULTADO FINAL — PROGRESSÃO, O.E.R. E RECUPERAÇÃO FINAL</h3><p><em>Resultado final ainda não gerado para esta turma. Na ficha, use “Buscar / atualizar notas” e salve.</em></p>';
+  }
+  const g = { PROG: [], OER_RF: [], DEF: [] };
+  rf.itens.forEach(it => { g[rfSituacaoEfetiva(it) || 'DEF'].push(it); });
+  const obsIt = it => it.obs ? ' <em style="color:#555">— ' + escHtml(it.obs) + '</em>' : '';
+  const alt = it => (it.decisao && it.decisao !== it.auto) ? ' <em>(decisão do Conselho)</em>' : '';
+
+  const resumo = '<table class="rf-resumo"><tr><th>Total de alunos</th><th>Progressão</th><th>O.E.R. e Recuperação Final</th><th>Situação a definir</th></tr>'
+    + '<tr><td class="c"><b>' + rf.itens.length + '</b></td><td class="c"><b>' + g.PROG.length + '</b></td><td class="c"><b>' + g.OER_RF.length + '</b></td><td class="c"><b>' + g.DEF.length + '</b></td></tr></table>';
+
+  const prog = g.PROG.length
+    ? '<ol class="rf-lista">' + g.PROG.map(it => '<li>' + escHtml(it.aluno.nome) + alt(it) + obsIt(it) + '</li>').join('') + '</ol>'
+    : '<p><em>Nenhum aluno.</em></p>';
+
+  let temPend = false;
+  const linhasOer = g.OER_RF.map((it, n)=>{
+    const ds = [ ...(it.disc || []).map(d => ({ ...d, pendente: false })), ...(it.pend || []).map(d => ({ ...d, pendente: true })) ];
+    if(ds.some(d => d.pendente)) temPend = true;
+    const rs = Math.max(ds.length, 1);
+    const cab = '<td rowspan="' + rs + '" class="c">' + (n + 1) + '</td><td rowspan="' + rs + '"><strong>' + escHtml(it.aluno.nome) + '</strong>' + alt(it)
+      + (it.obs ? '<div style="font-size:11px;margin-top:3px"><em>Obs.: ' + escHtml(it.obs) + '</em></div>' : '') + '</td>';
+    if(!ds.length) return '<tr>' + cab + '<td colspan="6"><em>Nenhuma disciplina abaixo de 60 (inclusão por decisão do Conselho).</em></td></tr>';
+    return ds.map((d, j) => '<tr>' + (j === 0 ? cab : '') + '<td>' + escHtml(rfTitulo(d.d)) + '</td>'
+      + [0,1,2].map(i => '<td class="c">' + (d.t[i] === null ? '—' : d.t[i]) + '</td>').join('')
+      + '<td class="c"><strong>' + d.ta + (d.pendente ? '*' : '') + '</strong></td><td class="c">' + (d.pendente ? '—' : d.falta) + '</td></tr>').join('');
+  }).join('');
+  const tabOer = g.OER_RF.length
+    ? '<table class="rf-tab"><thead><tr><th class="c">Nº</th><th>Aluno</th><th>Disciplina</th><th class="c">1º tri<br>(30)</th><th class="c">2º tri<br>(30)</th><th class="c">3º tri<br>(40)</th><th class="c">Total<br>(100)</th><th class="c">Faltam<br>p/ 60</th></tr></thead><tbody>' + linhasOer + '</tbody></table>'
+      + (temPend ? '<p class="rf-nota">* Nota ainda não lançada em algum trimestre: o total é parcial.</p>' : '')
+    : '<p><em>Nenhum aluno.</em></p>';
+
+  const motivo = it => it.auto === 'SEM_NOTAS' ? 'sem notas lançadas'
+    : 'notas pendentes: ' + (it.pend || []).map(d => rfTitulo(d.d) + ' (sem nota no ' + d.faltam.map(x => x + 'º').join(' e ') + ' trim.)').join('; ');
+  const def = g.DEF.length
+    ? '<h4 class="rf-sub">Situação a definir (' + g.DEF.length + ')</h4><ol class="rf-lista rf-um">' + g.DEF.map(it => '<li>' + escHtml(it.aluno.nome) + ' <em>— ' + escHtml(motivo(it)) + '</em>' + obsIt(it) + '</li>').join('') + '</ol>'
+    : '';
+
+  return '<h3>RESULTADO FINAL — PROGRESSÃO, O.E.R. E RECUPERAÇÃO FINAL</h3>'
+    + '<p class="rf-crit"><strong>Critério:</strong> são considerados em <strong>Progressão</strong> os alunos com nota total anual (soma dos três trimestres, já considerada a recuperação de cada um) igual ou superior a <strong>60 pontos em todas as disciplinas</strong>. Os alunos com 60 pontos não alcançados em alguma disciplina seguem para <strong>O.E.R. (Oportunidade Especial de Recuperação) e Recuperação Final</strong>, processos concomitantes.</p>'
+    + resumo
+    + '<h4 class="rf-sub">Alunos em Progressão (' + g.PROG.length + ')</h4>' + prog
+    + '<h4 class="rf-sub">Alunos em O.E.R. e Recuperação Final (' + g.OER_RF.length + ')</h4>' + tabOer
+    + def
+    + (rf.obs ? '<h4 class="rf-sub">Observações do Conselho sobre o resultado final</h4><p>' + escHtml(rf.obs).replace(/\n/g, '<br>') + '</p>' : '');
+}
+
+
+// ========================== FOLHA IMPRESSA DO CONSELHO FINAL (por turma) ==========================
+// Folha para o professor referência levar ao Conselho: alunos já com a situação sugerida pelas
+// notas (Progressão ou O.E.R. e Rec. Final, com as disciplinas abaixo de 60) para ele confirmar
+// ou alterar, e os demais campos da ata em branco para preenchimento à mão.
+async function imprimirFolhasConselho(){
+  const val = document.getElementById('prev-turma-sel').value;
+  const turmas = val === 'geral' ? Object.keys(TURMAS).sort() : [val];
+  if(!turmas.length){ showToast('⚠️ Nenhuma turma disponível.'); return; }
+  showToast('⏳ Preparando as folhas…');
+  const linhas = n => '<div class="fc-lin"></div>'.repeat(n);
+  const cx = '☐';
+  let semNotas = [], html = '';
+  for(const t of turmas){
+    let itens = [];
+    try{
+      const rows = await rfFetchNotas(t, false);
+      itens = rfCalcTurma(t, rows).itens;
+      if(!rows.length) semNotas.push(t);
+    }catch(e){
+      console.error(e);
+      semNotas.push(t);
+      itens = rfCalcTurma(t, []).itens;
+    }
+    const d = TURMAS[t] || { meninos: 0, meninas: 0, total: 0 };
+    const fichaRef = fichasDoTrimestre('3')[t] || fichasDoTrimestre('2')[t] || fichasDoTrimestre('1')[t] || {};
+    const prof = fichaRef.professor || '';
+    const c = rfContagens({ itens });
+    const corpo = itens.map((it, i) => {
+      const sug = it.auto === 'PROG' ? '<b>Progressão</b>'
+        : it.auto === 'OER_RF' ? '<b>O.E.R. e Rec. Final</b>'
+        : it.auto === 'PEND' ? '<b>Notas pendentes</b>' : '<b>Sem notas lançadas</b>';
+      const discs = it.disc.map(x => escHtml(rfTitulo(x.d)) + ': ' + x.ta + ' (faltam ' + x.falta + ')').join('<br>')
+        + (it.pend.length ? (it.disc.length ? '<br>' : '') + it.pend.map(x => '<i>' + escHtml(rfTitulo(x.d)) + ': sem nota no ' + x.faltam.map(k => k + 'º').join(' e ') + ' trim.</i>').join('<br>') : '');
+      return '<tr><td class="c">' + (i + 1) + '</td><td>' + escHtml(it.aluno.nome) + '</td>'
+        + '<td>' + sug + (discs ? '<div class="fc-disc">' + discs + '</div>' : '') + '</td>'
+        + '<td>' + cx + ' Confirma<br>' + cx + ' Altera para: ' + cx + ' Prog. ' + cx + ' O.E.R./RF</td>'
+        + '<td></td></tr>';
+    }).join('');
+    html += '<section class="fc-page">'
+      + '<div class="fc-head"><b>ESCOLA MUNICIPAL GERALDO TEIXEIRA DA COSTA</b><br>CONSELHO DE CLASSE FINAL — 3º TRIMESTRE 2026<br><span>Folha de registro do Professor Referência — Progressão, O.E.R. e Recuperação Final</span></div>'
+      + '<table class="fc-id"><tr><td><b>Turma:</b> ' + escHtml(t) + '</td><td><b>Professor Referência:</b> ' + (prof ? escHtml(prof) : '________________________') + '</td><td><b>Data:</b> ___/___/______</td></tr>'
+      + '<tr><td><b>Meninos:</b> ' + d.meninos + '</td><td><b>Meninas:</b> ' + d.meninas + '</td><td><b>Total:</b> ' + d.total + '</td></tr></table>'
+      + '<h4>1. Situação dos alunos — confirmar ou alterar</h4>'
+      + '<p class="fc-crit">Sugestão calculada pelas notas do app Análise Trimestral (soma dos 3 trimestres): <b>Progressão</b> = 60 ou mais em todas as disciplinas; <b>O.E.R. e Recuperação Final</b> (processos concomitantes) = alguma disciplina abaixo de 60. Sugestão: <b>' + c.prog + '</b> em progressão · <b>' + c.oer + '</b> em O.E.R./Rec. Final · <b>' + c.def + '</b> a definir.</p>'
+      + '<table class="fc-tab"><thead><tr><th class="c" style="width:4%">Nº</th><th style="width:26%">Aluno</th><th style="width:30%">Sugestão pelas notas<br>(disciplinas abaixo de 60)</th><th style="width:24%">Decisão do Conselho</th><th style="width:16%">Observação</th></tr></thead><tbody>'
+      + (corpo || '<tr><td colspan="5"><i>Nenhum aluno cadastrado.</i></td></tr>') + '</tbody></table>'
+      + '<h4>2. Demais registros do Conselho</h4>'
+      + '<div class="fc-bloco"><b>Perfil da turma</b>' + linhas(3) + '</div>'
+      + '<div class="fc-bloco"><b>Indicações para remanejamento</b> &nbsp; ' + cx + ' Não se aplica' + linhas(2) + '</div>'
+      + '<div class="fc-bloco"><b>Alunos com aproveitamento abaixo do esperado</b>' + linhas(2) + '</div>'
+      + '<div class="fc-bloco"><b>Alunos com problemas disciplinares</b>' + linhas(2) + '</div>'
+      + '<div class="fc-bloco"><b>Alunos destaque</b>' + linhas(2) + '</div>'
+      + '<div class="fc-bloco"><b>Projetos / ações para o próximo ano letivo</b>' + linhas(3) + '</div>'
+      + '<div class="fc-bloco"><b>Encaminhamentos:</b> ' + cx + ' Acompanhamento pedagógico individual &nbsp; ' + cx + ' Acompanhamento familiar mais frequente &nbsp; ' + cx + ' Avaliação médica / psicológica &nbsp; ' + cx + ' Outros' + linhas(2) + '</div>'
+      + '<div class="fc-bloco"><b>Observações sobre O.E.R. e Recuperação Final</b>' + linhas(3) + '</div>'
+      + '<div class="fc-sign"><div>Professor Referência</div><div>Coordenação Pedagógica<br>Everton Correa Alves</div><div>Direção</div></div>'
+      + '</section>';
+  }
+  document.getElementById('instr-print-stage').innerHTML = html;
+  document.body.classList.add('instr-print-mode');
+  if(semNotas.length) showToast('⚠️ Sem notas encontradas para: ' + semNotas.join(', ') + '. A folha sai sem sugestão.');
+  window.print();
 }
 
 // ========================== TOAST ==========================
