@@ -1249,6 +1249,106 @@ html.embedded body { background: var(--surface); }
 #instr-print-stage .fc-obs-g, .preview-box .fc-page .fc-obs-g { font-size: 9.5px; margin-top: 3px; border-top: 1px dotted #666; padding-top: 2px; }
 #instr-print-stage .fc-add, .preview-box .fc-page .fc-add { font-size: 9.5px; margin-top: 3px; color: #333; }
 @page { margin: 12mm; }
+/* Ajudas de exibição: versões só-tela / só-impressão */
+@media print { .fc-screen { display: none !important; } }
+.container.container-preview { max-width: 1120px; }
+
+/* ──────────── PRÉ-VISUALIZAÇÃO: layout moderno (só na tela; a impressão continua igual) ──────────── */
+@media screen {
+  .fc-print { display: none !important; }
+  .preview-box .fc-page { font-size: 14px; line-height: 1.5; font-family: 'Inter', Arial, sans-serif; }
+  .preview-box { padding: 32px; font-size: 14px; }
+  .container.container-preview .preview-box { background: var(--white); }
+
+  /* Cabeçalho */
+  .preview-box .fc-page .fc-head, .preview-box .school-header {
+    background: linear-gradient(135deg, var(--blue) 0%, var(--blue-mid) 100%); color: #fff;
+    border: none; border-radius: 14px; padding: 22px 26px; margin-bottom: 18px; text-align: left; line-height: 1.45;
+  }
+  .preview-box .fc-page .fc-head { font-size: 19px; font-weight: 700; }
+  .preview-box .fc-page .fc-head b { display: block; font-size: 11.5px; letter-spacing: .08em; opacity: .8; font-weight: 600; margin-bottom: 4px; }
+  .preview-box .fc-page .fc-head br { display: none; }
+  .preview-box .fc-page .fc-head span { display: block; font-size: 12.5px; font-weight: 400; opacity: .85; margin-top: 4px; }
+  .preview-box .school-header h2 { color: #fff; font-size: 12px; letter-spacing: .08em; opacity: .85; }
+  .preview-box .school-header p { color: #fff; opacity: .92; font-size: 14px; margin-top: 4px; }
+
+  /* Identificação em cartões */
+  .preview-box .fc-page table.fc-id { border-collapse: separate; border-spacing: 8px; width: calc(100% + 16px); margin: 0 -8px 4px; }
+  .preview-box .fc-page table.fc-id td { border: none; background: var(--surface); border-radius: 10px; padding: 10px 14px; font-size: 15px; font-weight: 600; }
+  .preview-box .fc-page table.fc-id td b { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-3); font-weight: 600; }
+
+  /* Títulos de seção */
+  .preview-box .fc-page h4 {
+    display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spacing: .06em; color: var(--blue);
+    margin: 28px 0 10px; padding-bottom: 8px; border-bottom: 2px solid var(--border);
+  }
+  .preview-box .fc-page h4::before { content: ''; width: 4px; height: 18px; background: var(--blue); border-radius: 2px; }
+
+  /* Resumo + critério */
+  .preview-box .fc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+  .preview-box .fc-chip { padding: 6px 14px; border-radius: 999px; font-size: 13px; background: var(--surface); border: 1px solid var(--border); color: var(--ink-2); }
+  .preview-box .fc-chip b { font-size: 16px; margin-right: 4px; color: var(--ink); }
+  .preview-box .fc-chip.prog { background: var(--teal-lt); border-color: #bfe3dd; color: var(--teal); } .preview-box .fc-chip.prog b { color: var(--teal); }
+  .preview-box .fc-chip.oer  { background: var(--amber-lt); border-color: #f1d3a3; color: var(--amber); } .preview-box .fc-chip.oer b { color: var(--amber); }
+  .preview-box .fc-chip.def  { background: var(--red-lt); border-color: #f3c1c1; color: var(--red); } .preview-box .fc-chip.def b { color: var(--red); }
+  .preview-box .fc-det { margin: 0 0 12px; font-size: 12.5px; color: var(--ink-2); }
+  .preview-box .fc-det summary { cursor: pointer; color: var(--blue); font-weight: 600; font-size: 12.5px; width: fit-content; }
+  .preview-box .fc-det p { margin-top: 6px; line-height: 1.6; background: var(--surface); border-radius: 10px; padding: 10px 14px; }
+  .preview-box .fc-page .fc-note { background: var(--blue-lt); color: var(--blue); border-radius: 10px; padding: 10px 14px; font-size: 13px; line-height: 1.55; margin: 0 0 12px; }
+
+  /* Tabela de alunos */
+  .preview-box .fc-page table.fc-tab { border-collapse: separate; border-spacing: 0; margin: 8px 0; border: 1px solid var(--border); border-radius: 12px; }
+  .preview-box .fc-page table.fc-tab th {
+    background: var(--blue-lt); color: var(--blue); border: none; border-bottom: 1px solid var(--border);
+    font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 11px 12px; text-align: left;
+    position: sticky; top: 112px; z-index: 5;
+  }
+  .preview-box .fc-page table.fc-tab th:first-child { border-top-left-radius: 11px; text-align: center; }
+  .preview-box .fc-page table.fc-tab th:last-child { border-top-right-radius: 11px; }
+  .preview-box .fc-page table.fc-tab td { border: none; border-bottom: 1px solid var(--border); padding: 12px; font-size: 13px; vertical-align: top; height: auto; line-height: 1.7; }
+  .preview-box .fc-page table.fc-tab tbody tr:last-child td { border-bottom: none; }
+  .preview-box .fc-page table.fc-tab tbody tr:nth-child(even) td { background: #fafbfc; }
+  .preview-box .fc-page table.fc-tab tbody tr:hover td { background: var(--blue-lt); }
+  .preview-box .fc-page .fc-nome { font-size: 17px; font-weight: 700; line-height: 1.25; }
+  .preview-box .fc-page .fc-disc { font-size: 12px; color: var(--ink-2); margin-top: 6px; line-height: 1.5; }
+  .preview-box .fc-page .fc-sub { font-size: 11.5px; color: var(--ink-3); }
+
+  /* Selos de situação e etiquetas */
+  .preview-box .fc-badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 12px; letter-spacing: .03em; font-weight: 700; }
+  .preview-box .fc-badge.prog { background: var(--teal-lt); color: var(--teal); }
+  .preview-box .fc-badge.oer  { background: var(--amber-lt); color: var(--amber); }
+  .preview-box .fc-badge.def  { background: var(--red-lt); color: var(--red); }
+  .preview-box .fc-page .fc-tag { display: block; width: fit-content; padding: 3px 10px; border-radius: 999px; font-size: 11px; line-height: 1.3; margin: 0 0 5px; font-style: normal; font-weight: 700; }
+  .preview-box .fc-page .fc-tag.fica { background: var(--red-lt); color: var(--red); }
+  .preview-box .fc-page .fc-tag.ret  { background: var(--violet-lt); color: var(--violet); }
+  .preview-box .fc-page .fc-tag.bi   { background: var(--red); color: #fff; }
+  .preview-box .fc-page .fc-tag.risk { background: var(--amber-lt); color: var(--amber); }
+  .preview-box .fc-page .fc-obs { font-size: 12px; color: var(--ink-2); }
+
+  /* Cartões dos demais registros */
+  .preview-box .fc-page .fc-bloco { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin: 0 0 12px; background: var(--white); box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .preview-box .fc-page .fc-bloco > b:first-child { font-size: 13.5px; color: var(--ink); }
+  .preview-box .fc-page .fc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 4px; }
+  .preview-box .fc-page .fc-grid .fc-bloco { margin: 0; }
+  .preview-box .fc-page .fc-nomes { border: none; background: var(--surface); border-radius: 10px; padding: 10px 14px; margin: 8px 0 6px; font-size: 13.5px; }
+  .preview-box .fc-page .fc-nomes ol { columns: 1; margin-left: 20px; }
+  .preview-box .fc-page .fc-nomes li { font-size: 14.5px !important; line-height: 1.55; }
+  .preview-box .fc-page .fc-nomes i { color: var(--ink-3); }
+  .preview-box .fc-page .fc-obs-g { font-size: 12.5px; color: var(--ink-2); border-top: 1px dashed var(--border-strong); }
+  .preview-box .fc-page .fc-add { font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; margin-top: 6px; }
+  .preview-box .fc-page .fc-lin { border-bottom: 1px dashed var(--border-strong); height: 24px; }
+  .preview-box .fc-page .fc-sign { margin-top: 40px; }
+  .preview-box .fc-page .fc-sign div { border-top: 1.5px solid var(--ink-3); color: var(--ink-2); font-size: 12px; }
+
+  /* Ficha salva e resumo geral */
+  .preview-box h3 { display: flex; align-items: center; gap: 10px; font-size: 13px; margin: 26px 0 8px; border-bottom: 2px solid var(--border); padding-bottom: 8px; }
+  .preview-box h3::before { content: ''; width: 4px; height: 18px; background: var(--blue); border-radius: 2px; }
+  .preview-box table th { background: var(--blue-lt); color: var(--blue); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  .preview-box table td { font-size: 13px; }
+  .preview-box .sign-row { margin-top: 56px; }
+}
+@media (max-width: 760px) { .preview-box .fc-page .fc-grid { grid-template-columns: 1fr; } }
+
 .preview-box .fc-aviso { background:#fef3e2; border:1px solid #f1c27d; color:#7a4a05; border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:12px; }
 </style>
 </head>
@@ -3461,7 +3561,7 @@ function showView(id) {
   // para uma barra lateral estreita e o espaço liberado é usado pelos
   // gráficos e tabelas comparativas.
   const container = document.querySelector('.container');
-  if (container) container.classList.toggle('container-wide', id === 'geral');
+  if (container) { container.classList.toggle('container-wide', id === 'geral'); container.classList.toggle('container-preview', id === 'preview'); }
   if (id === 'preview') renderPreview();
   if (id === 'geral') updateGeralStats();
   if (id === 'instrumentos') renderQuadroGeralInstrumentos();
@@ -3870,19 +3970,19 @@ async function folhaTurmaHTML(t, semNotas){
       const oer = ['OER_RF','OER_RISCO'].includes(it.auto);
       const retido25 = RETIDOS_2025.some(n => rfNormNome(n) === rfNormNome(it.aluno.nome));
       if(!emRet && !oer && !retido25) return '';
-      const neg = t => '<div class="fc-obs" style="font-style:normal;font-size:10.5px"><b>' + t + '</b></div>';
-      return (oer ? neg('FICA') : '')
-        + (retido25 ? neg('RETIDO EM 2025') : '')
-        + (oer && retido25 ? neg('Possível bi-retenção?') : '')
-        + (emRet ? '<div class="fc-obs" style="font-style:normal"><b>Risco de retenção (' + base.trimestre + 'º tri)</b></div>'
+      const neg = (t, k) => '<div class="fc-obs fc-neg fc-tag ' + (k || '') + '"><b>' + t + '</b></div>';
+      return (oer ? neg('FICA', 'fica') : '')
+        + (retido25 ? neg('RETIDO EM 2025', 'ret') : '')
+        + (oer && retido25 ? neg('Possível bi-retenção?', 'bi') : '')
+        + (emRet ? '<div class="fc-obs fc-neg fc-tag risk"><b>Risco de retenção (' + base.trimestre + 'º tri)</b></div>'
             + obsAluno('retencao', it.aluno).map(o => '<div class="fc-obs">' + txt(o) + '</div>').join('') : '');
     };
     const corpo = itens.map((it, i) => {
-      const sug = it.auto === 'PROG' ? '<b>Progressão</b>'
-        : it.auto === 'PROG_POSS' ? '<b>PROGRESSÃO</b>'
-        : it.auto === 'OER_RF' ? '<b>O.E.R. e Rec. Final</b>'
-        : it.auto === 'OER_RISCO' ? '<b>Risco de O.E.R.</b> (3º tri em andamento)'
-        : it.auto === 'PEND' ? '<b>Notas pendentes</b>' : '<b>Sem notas lançadas</b>';
+      const sug = it.auto === 'PROG' ? '<b class="fc-badge prog">PROGRESSÃO</b>'
+        : it.auto === 'PROG_POSS' ? '<b class="fc-badge prog">PROGRESSÃO</b>'
+        : it.auto === 'OER_RF' ? '<b class="fc-badge oer">O.E.R. e Rec. Final</b>'
+        : it.auto === 'OER_RISCO' ? '<b class="fc-badge oer">Risco de O.E.R.</b> <span class="fc-sub">(3º tri em andamento)</span>'
+        : it.auto === 'PEND' ? '<b class="fc-badge def">Notas pendentes</b>' : '<b class="fc-badge def">Sem notas lançadas</b>';
       const discs = it.disc.map(rfDiscTxt).join('<br>')
         + (it.pend.length ? (it.disc.length ? '<br>' : '') + it.pend.map(RF_PEND_TXT).join('<br>') : '');
       return '<tr><td class="c">' + (i + 1) + '</td><td class="fc-nome">' + escHtml(it.aluno.nome) + '</td>'
@@ -3890,19 +3990,22 @@ async function folhaTurmaHTML(t, semNotas){
         + '<td>' + decOpcoes + '</td>'
         + '<td>' + obsSituacao(it) + '</td><td></td></tr>';
     }).join('');
+    const crit = 'Sugestão calculada pelas notas do app Análise Trimestral. <b>3º trimestre lançado:</b> Progressão = 60 ou mais na soma dos 3 trimestres em todas as disciplinas; O.E.R. e Recuperação Final (processos concomitantes) = alguma disciplina abaixo de 60. <b>3º trimestre em andamento:</b> precisa de até 24 pontos no 3º em todas as disciplinas = possível progressão; precisa de mais de 24 em alguma = risco de O.E.R. (* nota do 1º ou 2º ainda não lançada). Sugestão: <b>' + c.prog + '</b> em progressão (' + c.poss + ' possível) · <b>' + c.oer + '</b> em O.E.R./Rec. Final (' + c.risco + ' em risco) · <b>' + c.def + '</b> a definir.';
     return '<section class="fc-page">'
       + '<div class="fc-head"><b>ESCOLA MUNICIPAL GERALDO TEIXEIRA DA COSTA</b><br>CONSELHO DE CLASSE FINAL — 3º TRIMESTRE 2026<br><span>Folha de registro do Professor Referência — Progressão, O.E.R. e Recuperação Final</span></div>'
       + '<table class="fc-id"><tr><td><b>Turma:</b> ' + escHtml(t) + '</td><td><b>Professor Referência:</b> ' + (prof ? escHtml(prof) : '________________________') + '</td><td><b>Data:</b> ___/___/______</td></tr>'
       + '<tr><td><b>Meninos:</b> ' + d.meninos + '</td><td><b>Meninas:</b> ' + d.meninas + '</td><td><b>Total:</b> ' + d.total + '</td></tr></table>'
       + '<h4>1. Situação dos alunos — confirmar ou alterar</h4>'
-      + '<p class="fc-crit">Sugestão calculada pelas notas do app Análise Trimestral. <b>3º trimestre lançado:</b> Progressão = 60 ou mais na soma dos 3 trimestres em todas as disciplinas; O.E.R. e Recuperação Final (processos concomitantes) = alguma disciplina abaixo de 60. <b>3º trimestre em andamento:</b> precisa de até 24 pontos no 3º em todas as disciplinas = possível progressão; precisa de mais de 24 em alguma = risco de O.E.R. (* nota do 1º ou 2º ainda não lançada). Sugestão: <b>' + c.prog + '</b> em progressão (' + c.poss + ' possível) · <b>' + c.oer + '</b> em O.E.R./Rec. Final (' + c.risco + ' em risco) · <b>' + c.def + '</b> a definir.</p>'
-      + '<table class="fc-tab"><thead><tr><th class="c" style="width:4%">Nº</th><th style="width:30%">Aluno</th><th style="width:21%">Sugestão pelas notas<br>(disciplinas abaixo de 60)</th><th style="width:19%">Decisão do Conselho</th><th style="width:13%">Observação</th><th style="width:13%">Observações 2</th></tr></thead><tbody>'
+      + '<div class="fc-chips fc-screen"><span class="fc-chip"><b>' + itens.length + '</b> alunos</span><span class="fc-chip prog"><b>' + c.prog + '</b> progressão</span><span class="fc-chip oer"><b>' + c.oer + '</b> O.E.R./Rec. Final</span>' + (c.def ? '<span class="fc-chip def"><b>' + c.def + '</b> a definir</span>' : '') + '</div>'
+      + '<p class="fc-crit fc-print">' + crit + '</p><details class="fc-det fc-screen"><summary>Como a sugestão é calculada</summary><p>' + crit + '</p></details>'
+      + '<table class="fc-tab"><thead><tr><th class="c" style="width:4%">Nº</th><th style="width:28%">Aluno</th><th style="width:20%">Sugestão pelas notas<br>(disciplinas abaixo de 60)</th><th style="width:18%">Decisão do Conselho</th><th style="width:17%">Observação</th><th style="width:13%">Observações 2</th></tr></thead><tbody>'
       + (corpo || '<tr><td colspan="6"><i>Nenhum aluno cadastrado.</i></td></tr>')
       + '<tr><td class="c">' + (itens.length + 1) + '</td><td><i style="font-size:9px;color:#444">Aluno não listado (matrícula nova):</i></td><td></td><td>' + decOpcoes + '</td><td></td><td></td></tr>'
       + '</tbody></table>'
       + '<h4>2. Demais registros do Conselho</h4>'
-      + (base ? '<p class="fc-crit"><b>Folha pré-preenchida com os dados do ' + base.trimestre + 'º trimestre</b> (nomes, observações por aluno, justificativas e encaminhamentos marcados). <b>Risque</b> o que não se aplica mais e <b>acrescente</b> o que for novo nas linhas abaixo de cada quadro.</p>' : '')
+      + (base ? '<p class="fc-crit fc-note"><b>Folha pré-preenchida com os dados do ' + base.trimestre + 'º trimestre</b> (nomes, observações por aluno, justificativas e encaminhamentos marcados). <b>Risque</b> o que não se aplica mais e <b>acrescente</b> o que for novo nas linhas abaixo de cada quadro.</p>' : '')
       + '<div class="fc-bloco"><b>Perfil da turma</b>' + (base && base.perfil ? ' <span class="fc-add">(registrado no ' + base.trimestre + 'º trimestre — corrija ou complemente abaixo)</span><div class="fc-nomes">' + txt(base.perfil) + '</div><div class="fc-add">Atualizações:</div>' + linhas(2) : linhas(3)) + '</div>'
+      + '<div class="fc-grid">'
       + bloco(t, base, 'Indicações para remanejamento', base && base.remanejamento && base.remanejamento.alunos, ' &nbsp; ' + ck(base && base.remanejamento && base.remanejamento.naoSeAplica) + ' Não se aplica', null,
         base && base.remanejamento && base.remanejamento.obs ? '<b>Origem/destino e justificativa:</b> ' + txt(base.remanejamento.obs) : '')
       + bloco(t, base, 'Alunos com aproveitamento abaixo do esperado', base && base.baixo && base.baixo.alunos, '', 'baixo')
@@ -3916,6 +4019,7 @@ async function folhaTurmaHTML(t, semNotas){
       + bloco(t, base, 'Acompanhamento pedagógico individual — alunos', base && base.enc && base.enc.ped && base.enc.ped.alunos)
       + bloco(t, base, 'Conversa com a família — alunos', base && base.enc && base.enc.familia && base.enc.familia.alunos)
       + bloco(t, base, 'Avaliação médica / psicológica — alunos', base && base.enc && base.enc.medico && base.enc.medico.alunos)
+      + '</div>'
       + '<div class="fc-bloco"><b>Observações sobre O.E.R. e Recuperação Final</b>' + linhas(3) + '</div>'
       + '<div class="fc-sign"><div>Professor Referência</div><div>Coordenação Pedagógica<br>Everton Correa Alves</div><div>Direção</div></div>'
       + '</section>';
