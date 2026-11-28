@@ -1243,6 +1243,8 @@ html.embedded body { background: var(--surface); }
 #instr-print-stage .fc-nomes { border: 1.5px solid #000; padding: 4px 8px; margin: 3px 0 2px; min-height: 22px; }
 #instr-print-stage .fc-nomes ol { columns: 2; column-gap: 22px; margin: 0 0 0 16px; padding: 0; }
 #instr-print-stage .fc-nomes li { break-inside: avoid; font-size: 10.5px; line-height: 1.5; }
+#instr-print-stage .fc-nome { font-size: 15px; font-weight: bold; line-height: 1.2; }
+#instr-print-stage .fc-nomes li { font-size: 13px !important; }
 #instr-print-stage .fc-obs { font-size: 9px; font-style: italic; color: #333; line-height: 1.25; margin: 0 0 2px 0; }
 #instr-print-stage .fc-obs-g { font-size: 9.5px; margin-top: 3px; border-top: 1px dotted #666; padding-top: 2px; }
 #instr-print-stage .fc-add { font-size: 9.5px; margin-top: 3px; color: #333; }
@@ -3778,6 +3780,11 @@ function rfSecaoPreview(f){
 // Folha para o professor referência levar ao Conselho: alunos já com a situação sugerida pelas
 // notas (Progressão ou O.E.R. e Rec. Final, com as disciplinas abaixo de 60) para ele confirmar
 // ou alterar, e os demais campos da ata em branco para preenchimento à mão.
+// Alunos retidos em 2025 (preencher com os nomes exatamente como estão no cadastro; a comparação ignora
+// maiúsculas e acentos). Se um deles ficar em O.E.R./Rec. Final, a folha escreve "Possível bi-retenção?" na Observação.
+// Exemplo: const RETIDOS_2025 = ['Maria da Silva Souza', 'João Pereira Lima'];
+const RETIDOS_2025 = [];
+
 async function imprimirFolhasConselho(){
   const val = document.getElementById('prev-turma-sel').value;
   const turmas = val === 'geral' ? Object.keys(TURMAS).sort() : [val];
@@ -3840,9 +3847,14 @@ async function imprimirFolhasConselho(){
     const obsSituacao = it => {
       const emRet = !!(base && base.retencao && (base.retencao.alunos || []).map(normalizarAluno)
         .some(x => alunoKey(x) === alunoKey(it.aluno) || rfNormNome(x.nome) === rfNormNome(it.aluno.nome)));
-      if(!emRet && !['OER_RF','OER_RISCO','PEND','SEM_NOTAS'].includes(it.auto)) return '';
-      return (emRet ? '<div class="fc-obs" style="font-style:normal"><b>Risco de retenção (' + base.trimestre + 'º tri)</b></div>' : '')
-        + (emRet ? obsAluno('retencao', it.aluno).map(o => '<div class="fc-obs">' + txt(o) + '</div>').join('') : '');
+      const oer = ['OER_RF','OER_RISCO'].includes(it.auto);
+      const retido25 = RETIDOS_2025.some(n => rfNormNome(n) === rfNormNome(it.aluno.nome));
+      if(!emRet && !oer) return '';
+      const neg = t => '<div class="fc-obs" style="font-style:normal;font-size:10.5px"><b>' + t + '</b></div>';
+      return (oer ? neg('Fica em O.E.R./Rec. Final') : '')
+        + (oer && retido25 ? neg('Possível bi-retenção?') : '')
+        + (emRet ? '<div class="fc-obs" style="font-style:normal"><b>Risco de retenção (' + base.trimestre + 'º tri)</b></div>'
+            + obsAluno('retencao', it.aluno).map(o => '<div class="fc-obs">' + txt(o) + '</div>').join('') : '');
     };
     const corpo = itens.map((it, i) => {
       const sug = it.auto === 'PROG' ? '<b>Progressão</b>'
@@ -3852,7 +3864,7 @@ async function imprimirFolhasConselho(){
         : it.auto === 'PEND' ? '<b>Notas pendentes</b>' : '<b>Sem notas lançadas</b>';
       const discs = it.disc.map(rfDiscTxt).join('<br>')
         + (it.pend.length ? (it.disc.length ? '<br>' : '') + it.pend.map(RF_PEND_TXT).join('<br>') : '');
-      return '<tr><td class="c">' + (i + 1) + '</td><td>' + escHtml(it.aluno.nome) + '</td>'
+      return '<tr><td class="c">' + (i + 1) + '</td><td class="fc-nome">' + escHtml(it.aluno.nome) + '</td>'
         + '<td>' + sug + (discs ? '<div class="fc-disc">' + discs + '</div>' : '') + '</td>'
         + '<td>' + cx + ' Confirma<br>' + cx + ' Altera para: ' + cx + ' Prog. ' + cx + ' O.E.R./RF</td>'
         + '<td>' + obsSituacao(it) + '</td></tr>';
@@ -3863,7 +3875,7 @@ async function imprimirFolhasConselho(){
       + '<tr><td><b>Meninos:</b> ' + d.meninos + '</td><td><b>Meninas:</b> ' + d.meninas + '</td><td><b>Total:</b> ' + d.total + '</td></tr></table>'
       + '<h4>1. Situação dos alunos — confirmar ou alterar</h4>'
       + '<p class="fc-crit">Sugestão calculada pelas notas do app Análise Trimestral. <b>3º trimestre lançado:</b> Progressão = 60 ou mais na soma dos 3 trimestres em todas as disciplinas; O.E.R. e Recuperação Final (processos concomitantes) = alguma disciplina abaixo de 60. <b>3º trimestre em andamento:</b> precisa de até 24 pontos no 3º em todas as disciplinas = possível progressão; precisa de mais de 24 em alguma = risco de O.E.R. (* nota do 1º ou 2º ainda não lançada). Sugestão: <b>' + c.prog + '</b> em progressão (' + c.poss + ' possível) · <b>' + c.oer + '</b> em O.E.R./Rec. Final (' + c.risco + ' em risco) · <b>' + c.def + '</b> a definir.</p>'
-      + '<table class="fc-tab"><thead><tr><th class="c" style="width:4%">Nº</th><th style="width:26%">Aluno</th><th style="width:30%">Sugestão pelas notas<br>(disciplinas abaixo de 60)</th><th style="width:24%">Decisão do Conselho</th><th style="width:16%">Observação</th></tr></thead><tbody>'
+      + '<table class="fc-tab"><thead><tr><th class="c" style="width:4%">Nº</th><th style="width:34%">Aluno</th><th style="width:25%">Sugestão pelas notas<br>(disciplinas abaixo de 60)</th><th style="width:20%">Decisão do Conselho</th><th style="width:17%">Observação</th></tr></thead><tbody>'
       + (corpo || '<tr><td colspan="5"><i>Nenhum aluno cadastrado.</i></td></tr>')
       + '<tr><td class="c">' + (itens.length + 1) + '</td><td><i style="font-size:9px;color:#444">Aluno não listado (matrícula nova):</i></td><td></td><td>' + cx + ' Confirma<br>' + cx + ' Altera para: ' + cx + ' Prog. ' + cx + ' O.E.R./RF</td><td></td></tr>'
       + '</tbody></table>'
