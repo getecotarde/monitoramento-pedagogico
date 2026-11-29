@@ -4775,6 +4775,13 @@ function pgMedidor(orient, bodyCls){
   d.close();
   return { fr, d, stage: d.getElementById('instr-print-stage') };
 }
+// Quadro usado só para fotografar as páginas no ZIP: fica na tela (quase transparente, atrás de tudo) — o html2canvas
+// não mede direito elementos escondidos ou fora da tela.
+function pgRenderizador(orient, bodyCls){
+  const m = pgMedidor(orient, bodyCls);
+  m.fr.style.cssText = 'position:fixed;left:0;top:0;border:0;opacity:0.01;pointer-events:none;z-index:-1;height:' + Math.ceil((PG_DIM[orient].h + 20) * PG_MM) + 'px;width:' + PG_DIM[orient].w + 'mm';
+  return m;
+}
 function pgPaginarFolha(raw, modo){
   const tmp = document.createElement('div'); tmp.innerHTML = raw;
   const sec = tmp.querySelector('section.fc-page');
@@ -4904,7 +4911,7 @@ async function imprimirFolhasZip(turmas, modo){
   const cls = (modoPdf === 'landscape' ? 'print-landscape ' : '') + (modoPdf === 'mixed' ? 'print-mixed' : '');
   const zip = new JSZip(), semNotas = [], usados = new Set();
   const medidores = {};
-  const med = o => medidores[o] || (medidores[o] = pgMedidor(o, cls));
+  const med = o => medidores[o] || (medidores[o] = pgRenderizador(o, cls));
   try {
     for(let k = 0; k < turmas.length; k++){
       const t = turmas[k];
@@ -4922,13 +4929,17 @@ async function imprimirFolhasZip(turmas, modo){
         const m = med(o);
         m.stage.innerHTML = sec.outerHTML;
         const el = m.stage.querySelector('section');
-        const canvas = await window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+        const wpx = Math.round(PG_DIM[o].w * PG_MM), hpx = Math.round(PG_DIM[o].h * PG_MM);
+        await new Promise(r => setTimeout(r, 60));   // deixa o navegador aplicar o layout antes da captura
+        const canvas = await window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false,
+          width: wpx, height: hpx, windowWidth: wpx, windowHeight: hpx + 200, scrollX: 0, scrollY: 0 });
+        if(!canvas || !canvas.width || !canvas.height) throw new Error('a página da turma ' + t + ' saiu vazia na captura');
         const img = canvas.toDataURL('image/jpeg', 0.92);
         const orient = o === 'L' ? 'landscape' : 'portrait';
         if(!doc) doc = new window.jspdf.jsPDF({ orientation: orient, unit: 'mm', format: 'a4' });
         else doc.addPage('a4', orient);
         const larg = o === 'L' ? 277 : 190, mx = 10, my = o === 'L' ? 8 : 10;
-        const alt = Math.min(larg * canvas.height / canvas.width, (o === 'L' ? 194 : 277));
+        const alt = PG_DIM[o].h;   // a captura tem exatamente o tamanho da página (largura x altura em mm)
         doc.addImage(img, 'JPEG', mx, my, larg, alt, undefined, 'FAST');
       }
       if(cancelado()) break;
