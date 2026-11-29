@@ -4435,12 +4435,72 @@ function nomeArquivoConselho(turma, prof, sufixo){
   if(sufixo) n += '_' + sufixo;
   return n;
 }
+// ── Todas as turmas: gera um PDF por turma (com os nomes padronizados) e baixa tudo num único arquivo .zip, sem diálogos ──
+function carregarLib(url, pronta){
+  return new Promise((res, rej) => {
+    if(pronta()) return res();
+    const s = document.createElement('script'); s.src = url; s.onload = () => (pronta() ? res() : rej(new Error('Biblioteca indisponível: ' + url))); s.onerror = () => rej(new Error('Falha ao carregar ' + url));
+    document.head.appendChild(s);
+  });
+}
+async function imprimirFolhasZip(turmas, modo){
+  await carregarLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', () => !!window.html2canvas);
+  await carregarLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => !!(window.jspdf && window.jspdf.jsPDF));
+  await carregarLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', () => !!window.JSZip);
+  const modoPdf = modo === 'portrait' ? 'portrait' : modo === 'landscape' ? 'landscape' : 'mixed';   // o ZIP não usa as 2 etapas
+  const cls = (modoPdf === 'landscape' ? 'print-landscape ' : '') + (modoPdf === 'mixed' ? 'print-mixed' : '');
+  const zip = new JSZip(), semNotas = [], usados = new Set();
+  const medidores = {};
+  const med = o => medidores[o] || (medidores[o] = pgMedidor(o, cls));
+  try {
+    for(let k = 0; k < turmas.length; k++){
+      const t = turmas[k];
+      showToast('⏳ Gerando PDF ' + (k + 1) + ' de ' + turmas.length + ' — turma ' + t + '…');
+      await new Promise(r => setTimeout(r, 30));
+      const html = await folhaTurmaPaginada(t, semNotas, modoPdf);
+      const prof = (window.__profTurma || {})[t] || '';
+      const tmp = document.createElement('div'); tmp.innerHTML = html;
+      const secoes = [...tmp.querySelectorAll('section.fc-page')];
+      let doc = null;
+      for(const sec of secoes){
+        const o = sec.classList.contains('fc-pg-L') ? 'L' : 'P';
+        const m = med(o);
+        m.stage.innerHTML = sec.outerHTML;
+        const el = m.stage.querySelector('section');
+        const canvas = await window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+        const img = canvas.toDataURL('image/jpeg', 0.92);
+        const orient = o === 'L' ? 'landscape' : 'portrait';
+        if(!doc) doc = new window.jspdf.jsPDF({ orientation: orient, unit: 'mm', format: 'a4' });
+        else doc.addPage('a4', orient);
+        const larg = o === 'L' ? 277 : 190, mx = 10, my = o === 'L' ? 8 : 10;
+        const alt = Math.min(larg * canvas.height / canvas.width, (o === 'L' ? 194 : 277));
+        doc.addImage(img, 'JPEG', mx, my, larg, alt, undefined, 'FAST');
+      }
+      if(!doc) continue;
+      let nome = nomeArquivoConselho(t, prof), n = 2;
+      while(usados.has(nome)) nome = nomeArquivoConselho(t, prof) + ' (' + (n++) + ')';
+      usados.add(nome);
+      zip.file(nome + '.pdf', doc.output('arraybuffer'));
+    }
+  } finally { Object.values(medidores).forEach(m => m.fr.remove()); }
+  showToast('⏳ Compactando os PDFs…');
+  const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'Ata de Conselho de Classe Final_todas as turmas.zip';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  showToast('✅ ' + usados.size + ' PDF(s) baixado(s) em um único arquivo .zip.' + (semNotas.length ? ' Sem notas: ' + semNotas.join(', ') + '.' : ''));
+}
 async function imprimirFolhasConselho(){
   const val = document.getElementById('prev-turma-sel').value;
   const turmas = val === 'geral' ? Object.keys(TURMAS).sort() : [val];
   if(!turmas.length){ showToast('⚠️ Nenhuma turma disponível.'); return; }
   showToast('⏳ Preparando as folhas…');
   const modo = (document.getElementById('sel-orient') || {}).value || 'mixed';
+  if(turmas.length > 1){
+    try { await imprimirFolhasZip(turmas, modo); return; }
+    catch(e){ console.warn('ZIP não gerado; imprimindo uma turma por vez.', e); showToast('⚠️ Não foi possível gerar o ZIP (biblioteca/rede). Imprimindo uma turma por vez.'); }
+  }
   const tituloOriginal = document.title;
   const semNotas = [];
   window.__lote = true;
