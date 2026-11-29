@@ -4202,7 +4202,9 @@ async function folhaTurmaHTML(t, semNotas){
     }
     const d = TURMAS[t] || { meninos: 0, meninas: 0, total: 0 };
     const fichaRef = fichasDoTrimestre('3')[t] || fichasDoTrimestre('2')[t] || fichasDoTrimestre('1')[t] || {};
-    const prof = professorAtual(t, fichaRef.professor || '');
+    // Professor referência: o que consta na ficha do 3º trimestre; só se ela não tiver, cai para a ficha mais recente que tenha.
+    const profF3 = String((fichasDoTrimestre('3')[t] || {}).professor || '').trim();
+    const prof = profF3 || professorAtual(t, fichaRef.professor || '');
     // Ficha de referência dos nomes: a mais recente que tenha algum aluno indicado (senão, a mais recente que existir).
     const temNomes = f => !!f && [f.remanejamento && f.remanejamento.alunos, f.baixo && f.baixo.alunos, f.disciplina && f.disciplina.alunos,
       f.destaque && f.destaque.alunos, f.retencao && f.retencao.alunos, f.enc && f.enc.ped && f.enc.ped.alunos,
