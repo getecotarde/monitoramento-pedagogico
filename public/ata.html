@@ -1267,7 +1267,7 @@ html.embedded body { background: var(--surface); }
 
 /* ──────────── IMPRESSÃO COMPACTA: RETRATO E PAISAGEM ────────────
    Regra de fontes: nomes, títulos e dados importantes ≥ 9pt; 8pt só em notas de rodapé/avisos. */
-.fc-op { display: block; }
+.fc-op { display: block; white-space: nowrap; }
 .ata-lista, .ata-obs-l { display: block; }
 .ata-item { display: block; }
 .ata-obs-l { margin-top: 3px; }
@@ -1315,10 +1315,10 @@ html.embedded body { background: var(--surface); }
   body.print-landscape :is(#instr-print-stage, .preview-box) table.fc-tab { table-layout: fixed; }
   body.print-landscape :is(#instr-print-stage, .preview-box) table.fc-tab th, body.print-landscape :is(#instr-print-stage, .preview-box) table.fc-tab td { padding: 2px 4px; }
   body.print-landscape table.fc-tab th:nth-child(1) { width: 3% !important; }
-  body.print-landscape table.fc-tab th:nth-child(2) { width: 21% !important; }
-  body.print-landscape table.fc-tab th:nth-child(3) { width: 24% !important; }
+  body.print-landscape table.fc-tab th:nth-child(2) { width: 20% !important; }
+  body.print-landscape table.fc-tab th:nth-child(3) { width: 20% !important; }
   body.print-landscape table.fc-tab th:nth-child(4) { width: 25% !important; }
-  body.print-landscape table.fc-tab th:nth-child(5) { width: 15% !important; }
+  body.print-landscape table.fc-tab th:nth-child(5) { width: 20% !important; }
   body.print-landscape table.fc-tab th:nth-child(6) { width: 12% !important; }
   body.print-landscape .fc-op { display: inline-block; margin-right: 8px; white-space: nowrap; }
   body.print-landscape :is(#instr-print-stage, .preview-box) .fc-bloco { margin: 3px 0; }
@@ -1326,6 +1326,51 @@ html.embedded body { background: var(--surface); }
   body.print-landscape :is(#instr-print-stage, .preview-box) .fc-sign { margin-top: 14px; }
   body.print-landscape :is(#instr-print-stage, .preview-box) .fc-regentes { margin-top: 8px; }
   body.print-landscape .fc-reg { height: 20px; }
+}
+
+/* ──────────── LOGO NO CABEÇALHO + IMPRESSÃO SEM FUNDO COLORIDO ──────────── */
+.doc-logo { position: absolute; top: 50%; transform: translateY(-50%); height: 15mm; width: auto; background: #fff; border-radius: 4px; }
+.preview-box .school-header, .preview-box .fc-page .fc-head, #instr-print-stage .fc-head { position: relative; }
+@media screen {
+  .doc-logo { right: 22px; height: 56px; padding: 3px 6px; }
+  .preview-box .school-header, .preview-box .fc-page .fc-head { padding-right: 110px !important; }
+}
+@media print {
+  .doc-logo { left: 0; height: 15mm; }
+  .preview-box .school-header, .preview-box .fc-page .fc-head, #instr-print-stage .fc-head { padding-left: 22mm; padding-right: 22mm; min-height: 16mm; }
+  body.print-landscape .doc-logo { height: 14mm; }
+  body.print-landscape .preview-box .school-header, body.print-landscape .preview-box .fc-page .fc-head, body.print-landscape #instr-print-stage .fc-head { padding-left: 20mm; padding-right: 20mm; min-height: 14mm; }
+  /* Página branca: sem fundo azulado (economiza tinta) */
+  html, body, html.embedded body { background: #fff !important; }
+  .container, .view, .preview-box, .card, #instr-print-stage { background: #fff !important; box-shadow: none !important; }
+  .preview-box table th, #instr-print-stage th { background: #eee !important; color: #000 !important; }
+  .preview-box [style*="background"] { background: #fff !important; }
+  .preview-box h3 { color: #000 !important; border-bottom-color: #999 !important; }
+  .preview-box .school-header, .preview-box .fc-page .fc-head { background: none !important; color: #000 !important; }
+  .preview-box .school-header h2, .preview-box .school-header p { color: #000 !important; opacity: 1 !important; }
+}
+
+/* ──────────── MODO MISTO: listagem de alunos (parte 1 da Folha) em paisagem; resto em retrato ──────────── */
+@media print {
+  body.print-mixed .fc-parte1 { page: fc-lista; }
+  body.print-mixed .fc-parte1 .fc-head { padding-bottom: 2px; margin-bottom: 4px; line-height: 1.25; padding-left: 20mm; padding-right: 20mm; min-height: 14mm; }
+  body.print-mixed .fc-parte1 .doc-logo { height: 14mm; }
+  body.print-mixed .fc-parte1 .fc-head br:first-of-type { display: none; }
+  body.print-mixed .fc-parte1 .fc-head b::after { content: " — "; }
+  body.print-mixed .fc-parte1 table.fc-id, body.print-mixed .fc-parte1 table.fc-id tbody { display: block; width: 100%; }
+  body.print-mixed .fc-parte1 table.fc-id tbody { display: grid; grid-template-columns: 1fr 3fr 1.6fr 1fr 1fr 1fr; }
+  body.print-mixed .fc-parte1 table.fc-id tr { display: contents; }
+  body.print-mixed .fc-parte1 table.fc-id td { margin: 0 -1px 0 0; }
+  body.print-mixed .fc-parte1 h4 { margin: 5px 0 2px; }
+  body.print-mixed .fc-parte1 table.fc-tab { table-layout: fixed; }
+  body.print-mixed .fc-parte1 table.fc-tab th, body.print-mixed .fc-parte1 table.fc-tab td { padding: 2px 4px; }
+  body.print-mixed .fc-parte1 table.fc-tab th:nth-child(1) { width: 3% !important; }
+  body.print-mixed .fc-parte1 table.fc-tab th:nth-child(2) { width: 20% !important; }
+  body.print-mixed .fc-parte1 table.fc-tab th:nth-child(3) { width: 20% !important; }
+  body.print-mixed .fc-parte1 table.fc-tab th:nth-child(4) { width: 25% !important; }
+  body.print-mixed .fc-parte1 table.fc-tab th:nth-child(5) { width: 20% !important; }
+  body.print-mixed .fc-parte1 table.fc-tab th:nth-child(6) { width: 12% !important; }
+  body.print-mixed .fc-parte1 .fc-op { display: inline-block; margin-right: 8px; white-space: nowrap; }
 }
 
 /* ──────────── PRÉ-VISUALIZAÇÃO: layout moderno (só na tela; a impressão continua igual) ──────────── */
@@ -1829,9 +1874,10 @@ html.embedded body { background: var(--surface); }
             <option value="geral">📊 Resumo Geral — Todas as Turmas</option>
           </select>
         </div>
-        <div class="field" style="margin-bottom:0; max-width:190px">
+        <div class="field" style="margin-bottom:0; max-width:300px">
           <label>Orientação da impressão</label>
           <select id="sel-orient" onchange="aplicarOrientacao()">
+            <option value="mixed" selected>Misto: listagem em paisagem, resto em retrato</option>
             <option value="portrait">Retrato</option>
             <option value="landscape">Paisagem</option>
           </select>
@@ -1845,6 +1891,15 @@ html.embedded body { background: var(--surface); }
         </div>
       </div>
       <p class="hint" style="margin-top:10px">Para salvar como PDF: use "Imprimir → Salvar como PDF" no seu navegador. Escolha a orientação (retrato ou paisagem) antes de imprimir; na paisagem os quadros ocupam três colunas. O botão "Folha do Conselho Final" imprime, para a turma selecionada (ou para todas, no Resumo Geral), a folha do professor referência com a situação sugerida pelas notas para confirmar.</p>
+      <details class="no-print" style="margin-top:10px">
+        <summary style="cursor:pointer;font-weight:600">🏷️ FICA e bi-retidos (vindos da Análise Trimestral)</summary>
+        <p class="hint" style="margin:6px 0">As marcações da aba "FICA / Bi-retidos" da Análise Trimestral são lidas automaticamente quando ela foi usada neste mesmo navegador e endereço. Se o resumo abaixo disser que não há marcação, exporte o CSV nessa aba e importe aqui. Na Folha do Conselho, a coluna Observação mostra "FICA" e "BI-RETIDO"; bi-retido em O.E.R./Rec. Final sai como "Possível bi-retenção?".</p>
+        <div class="btn-row" style="margin:4px 0">
+          <label class="btn btn-outline" style="cursor:pointer">📥 Importar CSV (fica-biretidos.csv)<input type="file" accept=".csv,text/csv" hidden onchange="importarFicaBiCsv(this)"></label>
+          <button class="btn btn-outline" type="button" onclick="limparFicaBiImportado()">Limpar importação</button>
+        </div>
+        <div id="fb-info" class="hint" style="margin-top:4px"></div>
+      </details>
     </div>
 
     <div class="preview-box" id="preview-content">
@@ -2768,6 +2823,7 @@ function limparFormulario() {
 
 // ========================== PREVIEW ==========================
 async function renderPreview() {
+  try { atualizarInfoFicaBi(); } catch(e) {}
   const val = document.getElementById('prev-turma-sel').value;
   const box = document.getElementById('preview-content');
   if (val === 'geral') { box.innerHTML = renderGeralHTML(); return; }
@@ -2799,7 +2855,7 @@ function renderFichaHTML(f) {
   const profNome = String(f.trimestre || TRIMESTRE_ATUAL) === '3' ? professorAtual(f.turma, f.professor) : f.professor;
   const encLabels = {ped_individual:'Acompanhamento pedagógico individual',familia:'Acompanhamento familiar mais frequente',medico:'Avaliação médica / psicológica',outros_enc:'Outros'};
   return `
-  <div class="school-header">
+  <div class="school-header">${LOGO_IMG}
     <h2>ESCOLA MUNICIPAL GERALDO TEIXEIRA DA COSTA</h2>
     <p><strong>CONSELHO DE CLASSE — ${f.trimestre || TRIMESTRE_ATUAL}º TRIMESTRE 2026</strong></p>
     ${String(f.trimestre || TRIMESTRE_ATUAL) === '3' ? '<p><strong>Conselho Final — Progressão, O.E.R. e Recuperação Final</strong></p>' : ''}
@@ -2905,7 +2961,7 @@ function renderGeralHTML() {
   const totRemanj = saved.reduce((s,f)=>s+f.remanejamento.alunos.length,0);
   const totRetenc = saved.reduce((s,f)=>s+((f.retencao||{}).alunos||[]).length,0);
   return `
-  <div class="school-header">
+  <div class="school-header">${LOGO_IMG}
     <h2>ESCOLA MUNICIPAL GERALDO TEIXEIRA DA COSTA</h2>
     <p><strong>RESUMO GERAL — CONSELHO DE CLASSE — ${TRIMESTRE_ATUAL}º TRIMESTRE 2026</strong></p>
     <p>Coordenação: Everton Correa Alves &nbsp;|&nbsp; Turmas com ficha salva: ${saved.length}</p>
@@ -3887,11 +3943,11 @@ function rfObsPadrao(t, it){
   const emRet = !!(base && base.retencao && (base.retencao.alunos || []).map(normalizarAluno)
     .some(x => alunoKey(x) === alunoKey(it.aluno) || rfNormNome(x.nome) === rfNormNome(it.aluno.nome)));
   const oer = ['OER_RF','OER_RISCO'].includes(it.auto);
-  const retido25 = RETIDOS_2025.some(n => rfNormNome(n) === rfNormNome(it.aluno.nome));
+  const fb = marcacaoFB(t, it.aluno.nome);
   const p = [];
-  if(oer) p.push('FICA');
-  if(retido25) p.push('RETIDO EM 2025');
-  if(oer && retido25) p.push('Possível bi-retenção?');
+  if(fb.f) p.push('FICA');
+  if(fb.b) p.push('BI-RETIDO (2025)');
+  if(fb.b && oer) p.push('Possível bi-retenção? Antecipar Rec. Final');
   if(emRet) p.push('Risco de retenção (2º tri)');
   return p.join(' · ');
 }
@@ -4028,10 +4084,76 @@ function rfSecaoPreview(f){
 // Folha para o professor referência levar ao Conselho: alunos já com a situação sugerida pelas
 // notas (Progressão ou O.E.R. e Rec. Final, com as disciplinas abaixo de 60) para ele confirmar
 // ou alterar, e os demais campos da ata em branco para preenchimento à mão.
-// Alunos retidos em 2025 (preencher com os nomes exatamente como estão no cadastro; a comparação ignora
-// maiúsculas e acentos). Se um deles ficar em O.E.R./Rec. Final, a folha escreve "Possível bi-retenção?" na Observação.
-// Exemplo: const RETIDOS_2025 = ['Maria da Silva Souza', 'João Pereira Lima'];
-const RETIDOS_2025 = [];
+// ── FICA e bi-retidos: vêm das marcações da Análise Trimestral (aba "FICA / Bi-retidos") ──
+// A Análise Trimestral guarda as marcações no navegador (chave config:ficaBi). Se este sistema for aberto no
+// mesmo navegador e endereço, lê direto de lá; senão, use "Importar CSV" (fica-biretidos.csv exportado pela Análise).
+const FB_LS_KEY = 'config:ficaBi';
+const FB_IMPORT_KEY = 'ata:ficaBiImportado';
+function fbItens(){
+  const out = {};
+  [FB_IMPORT_KEY, FB_LS_KEY].forEach(k => {
+    try { const o = JSON.parse(localStorage.getItem(k) || '{}'); Object.assign(out, (o && o.items) || {}); } catch(e) {}
+  });
+  return out;
+}
+function marcacaoFB(turma, nome){
+  const it = fbItens(), nn = rfNormNome(nome);
+  let x = it[rfNormTurma(turma) + '|' + nn];
+  if(!x){
+    const c = Object.entries(it).filter(([k]) => k.split('|').slice(1).join('|') === nn);
+    if(c.length === 1) x = c[0][1];
+  }
+  return { f: !!(x && x.f), b: !!(x && x.b) };
+}
+function fbParseCsv(txt){
+  txt = String(txt || '').replace(/^\ufeff/, '');
+  const rows = []; let row = [], cur = '', q = false;
+  for(let i = 0; i < txt.length; i++){
+    const c = txt[i];
+    if(q){ if(c === '"'){ if(txt[i+1] === '"'){ cur += '"'; i++; } else q = false; } else cur += c; }
+    else if(c === '"') q = true;
+    else if(c === ';'){ row.push(cur); cur = ''; }
+    else if(c === '\n'){ row.push(cur); rows.push(row); row = []; cur = ''; }
+    else if(c !== '\r') cur += c;
+  }
+  if(cur || row.length){ row.push(cur); rows.push(row); }
+  return rows;
+}
+function importarFicaBiCsv(inp){
+  const file = inp.files && inp.files[0]; if(!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    const rows = fbParseCsv(rd.result), head = (rows[0] || []).map(rfNormNome);
+    const iT = head.indexOf('TURMA'), iA = head.indexOf('ALUNO'), iF = head.indexOf('FICA'), iB = head.findIndex(h => h.startsWith('BI'));
+    if(iT < 0 || iA < 0 || iF < 0 || iB < 0){ showToast('⚠️ CSV não reconhecido. Use o fica-biretidos.csv exportado pela Análise Trimestral.'); inp.value = ''; return; }
+    const sim = v => /^S/i.test(String(v || '').trim());
+    const items = {};
+    rows.slice(1).forEach(r => {
+      const f = sim(r[iF]), b = sim(r[iB]);
+      if(r[iA] && (f || b)) items[rfNormTurma(r[iT]) + '|' + rfNormNome(r[iA])] = { f, b };
+    });
+    try { localStorage.setItem(FB_IMPORT_KEY, JSON.stringify({ items, em: new Date().toISOString() })); } catch(e) { showToast('⚠️ Não foi possível salvar a importação neste navegador.'); }
+    inp.value = ''; atualizarInfoFicaBi(); showToast('✅ FICA / bi-retidos importados: ' + Object.keys(items).length + ' aluno(s).');
+  };
+  rd.readAsText(file, 'utf-8');
+}
+function limparFicaBiImportado(){ try { localStorage.removeItem(FB_IMPORT_KEY); } catch(e) {} atualizarInfoFicaBi(); }
+function atualizarInfoFicaBi(){
+  const info = document.getElementById('fb-info'); if(!info) return;
+  const it = fbItens(); let f = 0, b = 0;
+  Object.entries(TURMAS || {}).forEach(([t, d]) => (d.alunos || []).forEach(a => { const m = marcacaoFB(t, a.nome || a); if(m.f) f++; if(m.b) b++; }));
+  const origem = [];
+  try { if(localStorage.getItem(FB_LS_KEY)) origem.push('Análise Trimestral (este navegador)'); } catch(e) {}
+  try { if(localStorage.getItem(FB_IMPORT_KEY)) origem.push('CSV importado'); } catch(e) {}
+  info.textContent = Object.keys(it).length
+    ? 'Nas turmas deste sistema: ' + f + ' aluno(s) FICA · ' + b + ' bi-retido(s). Origem: ' + origem.join(' + ') + '.'
+    : 'Nenhuma marcação encontrada ainda. Abra a Análise Trimestral neste mesmo navegador/endereço ou importe o CSV.';
+}
+document.addEventListener('DOMContentLoaded', () => { atualizarInfoFicaBi(); aplicarOrientacao(); });
+
+// Logo da escola (cabeçalho dos documentos impressos)
+const LOGO_GETECO = 'data:image/jpeg;base64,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';
+const LOGO_IMG = '<img class="doc-logo" alt="Logo GETECO" src="' + LOGO_GETECO + '">';
 
 async function folhaTurmaHTML(t, semNotas){
   const linhas = n => '<div class="fc-lin"></div>'.repeat(n);
@@ -4091,12 +4213,12 @@ async function folhaTurmaHTML(t, semNotas){
       const emRet = !!(base && base.retencao && (base.retencao.alunos || []).map(normalizarAluno)
         .some(x => alunoKey(x) === alunoKey(it.aluno) || rfNormNome(x.nome) === rfNormNome(it.aluno.nome)));
       const oer = ['OER_RF','OER_RISCO'].includes(it.auto);
-      const retido25 = RETIDOS_2025.some(n => rfNormNome(n) === rfNormNome(it.aluno.nome));
-      if(!emRet && !oer && !retido25) return '';
-      const neg = (t, k) => '<div class="fc-obs fc-neg fc-tag ' + (k || '') + '"><b>' + t + '</b></div>';
-      return (oer ? neg('FICA', 'fica') : '')
-        + (retido25 ? neg('RETIDO EM 2025', 'ret') : '')
-        + (oer && retido25 ? neg('Possível bi-retenção?', 'bi') : '')
+      const fb = marcacaoFB(t, it.aluno.nome);
+      if(!emRet && !oer && !fb.f && !fb.b) return '';
+      const neg = (tx, k) => '<div class="fc-obs fc-neg fc-tag ' + (k || '') + '"><b>' + tx + '</b></div>';
+      return (fb.f ? neg('FICA', 'fica') : '')
+        + (fb.b ? neg('BI-RETIDO (2025)', 'ret') : '')
+        + (fb.b && oer ? neg('Possível bi-retenção? Antecipar Rec. Final', 'bi') : '')
         + (emRet ? '<div class="fc-obs fc-neg fc-tag risk"><b>Risco de retenção (' + base.trimestre + 'º tri)</b></div>'
             + obsAluno('retencao', it.aluno).map(o => '<div class="fc-obs">' + txt(o) + '</div>').join('') : '');
     };
@@ -4115,7 +4237,8 @@ async function folhaTurmaHTML(t, semNotas){
     }).join('');
     const crit = 'Sugestão calculada pelas notas do app Análise Trimestral. <b>3º trimestre lançado:</b> Progressão = 60 ou mais na soma dos 3 trimestres em todas as disciplinas; O.E.R. e Recuperação Final (processos concomitantes) = alguma disciplina abaixo de 60. <b>3º trimestre em andamento:</b> precisa de até 24 pontos no 3º em todas as disciplinas = possível progressão; precisa de mais de 24 em alguma = risco de O.E.R. (* nota do 1º ou 2º ainda não lançada). Sugestão: <b>' + c.prog + '</b> em progressão (' + c.poss + ' possível) · <b>' + c.oer + '</b> em O.E.R./Rec. Final (' + c.risco + ' em risco) · <b>' + c.def + '</b> a definir.';
     return '<section class="fc-page">'
-      + '<div class="fc-head"><b>ESCOLA MUNICIPAL GERALDO TEIXEIRA DA COSTA</b><br>CONSELHO DE CLASSE FINAL — 3º TRIMESTRE 2026<br><span>Folha de registro do Professor Referência — Progressão, O.E.R. e Recuperação Final</span></div>'
+      + '<div class="fc-parte1">'
+      + '<div class="fc-head">' + LOGO_IMG + '<b>ESCOLA MUNICIPAL GERALDO TEIXEIRA DA COSTA</b><br>CONSELHO DE CLASSE FINAL — 3º TRIMESTRE 2026<br><span>Folha de registro do Professor Referência — Progressão, O.E.R. e Recuperação Final</span></div>'
       + '<table class="fc-id"><tr><td><b>Turma:</b> ' + escHtml(t) + '</td><td><b>Professor Referência:</b> ' + (prof ? escHtml(prof) : '________________________') + '</td><td><b>Data:</b> ___/___/______</td></tr>'
       + '<tr><td><b>Meninos:</b> ' + d.meninos + '</td><td><b>Meninas:</b> ' + d.meninas + '</td><td><b>Total:</b> ' + d.total + '</td></tr></table>'
       + '<h4>1. Situação dos alunos — confirmar ou alterar</h4>'
@@ -4124,7 +4247,8 @@ async function folhaTurmaHTML(t, semNotas){
       + '<table class="fc-tab"><thead><tr><th class="c" style="width:4%">Nº</th><th style="width:28%">Aluno</th><th style="width:20%">Sugestão pelas notas<br>(disciplinas abaixo de 60)</th><th style="width:18%">Decisão do Conselho</th><th style="width:17%">Observação</th><th style="width:13%">Observações 2</th></tr></thead><tbody>'
       + (corpo || '<tr><td colspan="6"><i>Nenhum aluno cadastrado.</i></td></tr>')
       + '<tr><td class="c">' + (itens.length + 1) + '</td><td><i style="font-size:9pt;color:#444">Aluno não listado (matrícula nova):</i></td><td></td><td>' + decOpcoes + '</td><td></td><td></td></tr>'
-      + '</tbody></table>'
+      + '</tbody></table></div>'
+      + '<div class="fc-parte2">'
       + '<h4>2. Demais registros do Conselho</h4>'
       + (base ? '<p class="fc-crit fc-note"><b>Folha pré-preenchida com os dados do ' + base.trimestre + 'º trimestre</b> (nomes, observações por aluno, justificativas e encaminhamentos marcados). <b>Risque</b> o que não se aplica mais e <b>acrescente</b> o que for novo nas linhas abaixo de cada quadro.</p>' : '')
       + '<div class="fc-bloco"><b>Perfil da turma</b>' + (base && base.perfil ? ' <span class="fc-add">(registrado no ' + base.trimestre + 'º trimestre — corrija ou complemente abaixo)</span><div class="fc-nomes">' + txt(base.perfil) + '</div><div class="fc-add">Atualizações:</div>' + linhas(2) : linhas(3)) + '</div>'
@@ -4146,17 +4270,22 @@ async function folhaTurmaHTML(t, semNotas){
       + '<div class="fc-bloco"><b>Observações sobre O.E.R. e Recuperação Final</b>' + linhas(3) + '</div>'
       + '<div class="fc-sign"><div>Professor Referência</div><div>Coordenação Pedagógica</div><div>Direção</div></div>'
       + '<div class="fc-regentes"><b>Demais professores regentes</b><div class="fc-reg-grid">' + '<div class="fc-reg"></div>'.repeat(8) + '</div></div>'
-      + '</section>';
+      + '</div></section>';
 }
 
 // Orientação da página impressa (retrato/paisagem): ajusta o @page e uma classe usada no layout em colunas.
 function aplicarOrientacao(){
   const sel = document.getElementById('sel-orient');
-  const o = sel && sel.value === 'landscape' ? 'landscape' : 'portrait';
+  const v = sel ? sel.value : 'mixed';
+  const o = v === 'landscape' ? 'landscape' : 'portrait';
   let st = document.getElementById('page-orient');
   if(!st){ st = document.createElement('style'); st.id = 'page-orient'; document.head.appendChild(st); }
-  st.textContent = '@page { size: A4 ' + o + '; margin: ' + (o === 'landscape' ? '8mm 10mm' : '10mm') + '; }';
+  let css = '@page { size: A4 ' + o + '; margin: ' + (o === 'landscape' ? '8mm 10mm' : '10mm') + '; }';
+  // Misto: documento em retrato, mas a listagem de alunos da Folha do Conselho (parte 1) usa a página nomeada "fc-lista" em paisagem.
+  if(v === 'mixed') css += ' @page fc-lista { size: A4 landscape; margin: 8mm 10mm; }';
+  st.textContent = css;
   document.body.classList.toggle('print-landscape', o === 'landscape');
+  document.body.classList.toggle('print-mixed', v === 'mixed');
 }
 
 async function imprimirFolhasConselho(){
