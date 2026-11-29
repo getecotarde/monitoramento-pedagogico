@@ -1256,6 +1256,11 @@ html.embedded body { background: var(--surface); }
   body.print-landscape .fc-reg-grid { grid-template-columns: repeat(4, 1fr); }
 }
 @page { margin: 10mm; }
+/* Páginas em retrato (parte 2 do modo misto ou impressão em retrato): uma coluna só. Em paisagem continuam as colunas. */
+@media print {
+  body:not(.print-landscape) #instr-print-stage .fc-parte2 .fc-grid { grid-template-columns: 1fr; }
+  body:not(.print-landscape) #instr-print-stage .fc-parte2 .fc-reg-grid { grid-template-columns: 1fr; }
+}
 .fc-regentes { margin-top: 14px; page-break-inside: avoid; break-inside: avoid; }
 .fc-regentes > b { display: block; font-size: 9pt; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
 .fc-reg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
@@ -2928,9 +2933,9 @@ function renderFichaHTML(f) {
   </div>
   </div>
   <div class="sign-row">
-    <div class="sign-line">Professor Referência<br><br>${profNome || '______________________________'}</div>
+    <div class="sign-line">Professor Referência${profNome ? '<br><br>' + profNome : ''}</div>
     <div class="sign-line">Coordenação Pedagógica${String(f.trimestre || TRIMESTRE_ATUAL) === '3' ? '' : '<br><br>Everton Correa Alves'}</div>
-    <div class="sign-line">Direção<br><br>______________________________</div>
+    <div class="sign-line">Direção</div>
   </div>
   ${String(f.trimestre || TRIMESTRE_ATUAL) === '3' ? '<div class="fc-regentes"><b>Demais professores regentes</b><div class="fc-reg-grid">' + '<div class="fc-reg"></div>'.repeat(8) + '</div></div>' : ''}`;
 }
