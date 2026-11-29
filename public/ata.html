@@ -3694,6 +3694,7 @@ function imprimirInstrumentosSelecionados(){
 
 // Restaura a tela ao estado normal depois da impressão/PDF.
 window.addEventListener('afterprint', () => {
+  if(window.__lote) return;   // impressão em lote (uma turma por PDF): a limpeza é feita pelo próprio laço
   if(window.__fase2){
     window.__fase2 = false;
     setTimeout(() => {
@@ -4408,6 +4409,7 @@ function pgPaginarFolha(raw, modo){
 }
 async function folhaTurmaPaginada(t, semNotas, modo){
   const raw = await folhaTurmaHTML(t, semNotas);
+  try { const tp = document.createElement('div'); tp.innerHTML = raw; const sc = tp.querySelector('section.fc-page'); (window.__profTurma = window.__profTurma || {})[t] = (sc && sc.dataset.prof) || ''; } catch(e) {}
   try { return pgPaginarFolha(raw, modo); }
   catch(e){ console.warn('Paginação da folha falhou; usando layout contínuo.', e); return raw; }
 }
@@ -4427,27 +4429,52 @@ function imprimirPreview(){
   aplicarOrientacao(); window.print();
 }
 
+// Nome do arquivo PDF: "Ata de Conselho de Classe Final_<turma>_<professor referência>"
+function nomeArquivoConselho(turma, prof, sufixo){
+  const lim = s => String(s || '').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim();
+  let n = 'Ata de Conselho de Classe Final_' + lim(turma);
+  if(lim(prof)) n += '_' + lim(prof);
+  if(sufixo) n += '_' + sufixo;
+  return n;
+}
 async function imprimirFolhasConselho(){
   const val = document.getElementById('prev-turma-sel').value;
   const turmas = val === 'geral' ? Object.keys(TURMAS).sort() : [val];
   if(!turmas.length){ showToast('⚠️ Nenhuma turma disponível.'); return; }
   showToast('⏳ Preparando as folhas…');
   const modo = (document.getElementById('sel-orient') || {}).value || 'mixed';
-  let semNotas = [], html = '';
-  for(const t of turmas) html += await folhaTurmaPaginada(t, semNotas, modo);
-  window.__rodapeMargem = '';
-  document.getElementById('instr-print-stage').innerHTML = html;
-  document.body.classList.add('instr-print-mode');
-  if(semNotas.length) showToast('⚠️ Sem notas encontradas para: ' + semNotas.join(', ') + '. A folha sai sem sugestão.');
-  if(modo === 'mixed2'){
-    window.__fase2 = true;
-    document.body.classList.add('print-fase-p1'); document.body.classList.remove('print-fase-p2');
-    aplicarOrientacao('p1');
-    showToast('🖨️ Etapa 1 de 2: listagem de alunos (paisagem).');
-  } else {
-    aplicarOrientacao();
+  const tituloOriginal = document.title;
+  const semNotas = [];
+  window.__lote = true;
+  try {
+    for(let k = 0; k < turmas.length; k++){
+      const t = turmas[k];
+      // Cada turma sai em um PDF próprio. Com mais de uma turma, o navegador abre o diálogo de impressão/salvar uma vez por turma.
+      if(k > 0 && !confirm('Salvar o PDF da próxima turma: ' + t + ' (' + (k + 1) + ' de ' + turmas.length + ')?\n\nOK = continuar · Cancelar = parar aqui.')) break;
+      const html = await folhaTurmaPaginada(t, semNotas, modo);
+      const prof = (window.__profTurma || {})[t] || '';
+      window.__rodapeMargem = '';
+      document.getElementById('instr-print-stage').innerHTML = html;
+      document.body.classList.add('instr-print-mode');
+      const fases = modo === 'mixed2' ? ['p1', 'p2'] : [null];
+      for(const f of fases){
+        document.body.classList.toggle('print-fase-p1', f === 'p1');
+        document.body.classList.toggle('print-fase-p2', f === 'p2');
+        aplicarOrientacao(f || undefined);
+        document.title = nomeArquivoConselho(t, prof, f === 'p1' ? 'listagem' : f === 'p2' ? 'demais-registros' : '');
+        if(f === 'p1') showToast('🖨️ ' + t + ' — etapa 1 de 2: listagem (paisagem).');
+        if(f === 'p2' && !confirm('Etapa 1 concluída (listagem em paisagem).\n\nAgora salvar a etapa 2 de ' + t + ': demais registros, em retrato?')) break;
+        await new Promise(r => setTimeout(r, 250));
+        window.print();
+        await new Promise(r => setTimeout(r, 300));
+      }
+    }
+  } finally {
+    window.__lote = false;
+    document.title = tituloOriginal;
+    limparImpressao();
   }
-  window.print();
+  if(semNotas.length) showToast('⚠️ Sem notas encontradas para: ' + semNotas.join(', ') + '. A folha sai sem sugestão.');
 }
 
 // ========================== TOAST ==========================
