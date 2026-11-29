@@ -2482,19 +2482,10 @@ async function init() {
   atualizarResumoInstrumentos();
 }
 
-// ========================== PROFESSORES REFERÊNCIA (3º TRIMESTRE) ==========================
-// Mudanças de professor referência. Valem só para o 3º trimestre (1º e 2º continuam como foram salvos).
-//  - PROF_POR_TURMA: a turma passa a ter este professor, qualquer que seja o nome salvo antes.
-//  - PROF_SUBSTITUICOES: onde estava o professor da esquerda, passa a constar o da direita (casa por nome).
-// Para completar com o nome completo, basta trocar o texto abaixo.
-const PROF_POR_TURMA = { '7ºE': 'Wander' };
-const PROF_SUBSTITUICOES = { 'Fabiana Amaral': 'Maria do Carmo' };
+// ========================== PROFESSOR REFERÊNCIA ==========================
 function professorAtual(turma, salvo){
-  const k = rfNormTurma(turma);
-  for(const [t, nome] of Object.entries(PROF_POR_TURMA)) if(rfNormTurma(t) === k) return nome;
-  const sk = rfNormNome(salvo || '');
-  for(const [antigo, novo] of Object.entries(PROF_SUBSTITUICOES)) if(sk && sk.includes(rfNormNome(antigo))) return novo;
-  return salvo || '';
+  // O professor referência é sempre o que foi preenchido na aba Preenchimento (ficha da turma): nada é trocado automaticamente.
+  return String(salvo || '').trim();
 }
 
 // ========================== TURMA CHANGE ==========================
@@ -2538,7 +2529,7 @@ function onTurmaChange() {
   }
   if (TRIMESTRE_ATUAL === '3') {
     const campo = document.getElementById('f-professor');
-    campo.value = professorAtual(t, campo.value);
+    campo.value = professorAtual(t, campo.value, !!(fichaExistente && String(fichaExistente.professor || '').trim()));
   }
   rfAoMudarTurma();
 }
@@ -2854,7 +2845,7 @@ async function renderPreview() {
     return;
   }
   box.innerHTML = renderFichaHTML(f);
-  const profRod = String(f.trimestre || TRIMESTRE_ATUAL) === '3' ? professorAtual(f.turma, f.professor) : f.professor;
+  const profRod = String(f.trimestre || TRIMESTRE_ATUAL) === '3' ? professorAtual(f.turma, f.professor, true) : f.professor;
   box.dataset.rodape = 'Ata do Conselho de Classe — Turma ' + val + ' · Professor Referência: ' + (profRod || 'não informado');
 }
 
@@ -2866,7 +2857,7 @@ function renderFichaHTML(f) {
   const formatObsPorAluno = list => (list && list.length)
     ? `<div style="margin-top:6px">${list.map(o => `<div><em><strong>${o.aluno && o.aluno.nome ? escHtml(o.aluno.nome) : 'Observação geral'}:</strong> ${escHtml(o.texto)}</em></div>`).join('')}</div>`
     : '';
-  const profNome = String(f.trimestre || TRIMESTRE_ATUAL) === '3' ? professorAtual(f.turma, f.professor) : f.professor;
+  const profNome = String(f.trimestre || TRIMESTRE_ATUAL) === '3' ? professorAtual(f.turma, f.professor, true) : f.professor;
   const encLabels = {ped_individual:'Acompanhamento pedagógico individual',familia:'Acompanhamento familiar mais frequente',medico:'Avaliação médica / psicológica',outros_enc:'Outros'};
   return `
   <div class="school-header">${LOGO_IMG}
