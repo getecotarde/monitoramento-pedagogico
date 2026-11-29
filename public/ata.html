@@ -1048,7 +1048,7 @@ select {
   flex: 1;
   border-top: 1.5px solid var(--ink);
   padding-top: 6px;
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
   color: var(--ink-2);
 }
@@ -1221,37 +1221,112 @@ html.embedded body { background: var(--surface); }
   .preview-box h3, .preview-box h4 { page-break-after: avoid; }
 }
 
-/* Folha impressa do Conselho Final (professor referência) */
-#instr-print-stage .fc-page, .preview-box .fc-page { font-family: Arial, sans-serif; font-size: 10.5px; color: #000; page-break-after: always; }
+/* Folha impressa do Conselho Final (professor referência) — fontes em pt: texto 9pt, nomes/títulos 10–11pt, avisos 8pt */
+#instr-print-stage .fc-page, .preview-box .fc-page { font-family: Arial, sans-serif; font-size: 9pt; line-height: 1.3; color: #000; page-break-after: always; }
 #instr-print-stage .fc-page:last-child, .preview-box .fc-page:last-child { page-break-after: auto; }
-#instr-print-stage .fc-head, .preview-box .fc-page .fc-head { text-align: center; font-size: 12px; line-height: 1.5; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 8px; }
-#instr-print-stage .fc-head span, .preview-box .fc-page .fc-head span { font-size: 10.5px; }
-#instr-print-stage table, .preview-box .fc-page table { width: 100%; border-collapse: collapse; margin: 6px 0; }
-#instr-print-stage td, #instr-print-stage th { border: 1px solid #000; padding: 4px 6px; vertical-align: top; font-size: 10.5px; }
+#instr-print-stage .fc-head, .preview-box .fc-page .fc-head { text-align: center; font-size: 11pt; line-height: 1.35; border-bottom: 2px solid #000; padding-bottom: 4px; margin-bottom: 6px; }
+#instr-print-stage .fc-head span, .preview-box .fc-page .fc-head span { font-size: 9pt; }
+#instr-print-stage table, .preview-box .fc-page table { width: 100%; border-collapse: collapse; margin: 4px 0; }
+#instr-print-stage td, #instr-print-stage th, .preview-box .fc-page td, .preview-box .fc-page th { border: 1px solid #000; padding: 3px 5px; vertical-align: top; font-size: 9pt; }
 #instr-print-stage th, .preview-box .fc-page th { background: #e6e6e6; }
 #instr-print-stage .c, .preview-box .fc-page .c { text-align: center; }
 #instr-print-stage tr, .preview-box .fc-page tr { page-break-inside: avoid; }
 #instr-print-stage thead, .preview-box .fc-page thead { display: table-header-group; }
-#instr-print-stage h4, .preview-box .fc-page h4 { font-size: 11.5px; margin: 10px 0 3px; text-transform: uppercase; }
-#instr-print-stage .fc-crit, .preview-box .fc-page .fc-crit { font-size: 10px; margin: 2px 0 4px; }
-#instr-print-stage .fc-disc, .preview-box .fc-page .fc-disc { font-size: 10px; margin-top: 2px; }
-#instr-print-stage .fc-tab td, .preview-box .fc-page .fc-tab td { height: 26px; }
-#instr-print-stage .fc-bloco, .preview-box .fc-page .fc-bloco { margin: 6px 0; page-break-inside: avoid; }
-#instr-print-stage .fc-lin, .preview-box .fc-page .fc-lin { border-bottom: 1px solid #000; height: 18px; }
-#instr-print-stage .fc-sign, .preview-box .fc-page .fc-sign { display: flex; gap: 24px; margin-top: 28px; }
-#instr-print-stage .fc-sign div, .preview-box .fc-page .fc-sign div { flex: 1; border-top: 1px solid #000; padding-top: 4px; text-align: center; font-size: 10px; }
-#instr-print-stage .fc-nomes, .preview-box .fc-page .fc-nomes { border: 1.5px solid #000; padding: 4px 8px; margin: 3px 0 2px; min-height: 22px; }
-#instr-print-stage .fc-nomes ol, .preview-box .fc-page .fc-nomes ol { columns: 2; column-gap: 22px; margin: 0 0 0 16px; padding: 0; }
-#instr-print-stage .fc-nomes li, .preview-box .fc-page .fc-nomes li { break-inside: avoid; font-size: 10.5px; line-height: 1.5; }
-#instr-print-stage .fc-nome, .preview-box .fc-page .fc-nome { font-size: 15px; font-weight: bold; line-height: 1.2; }
-#instr-print-stage .fc-nomes li, .preview-box .fc-page .fc-nomes li { font-size: 13px !important; }
-#instr-print-stage .fc-obs, .preview-box .fc-page .fc-obs { font-size: 9px; font-style: italic; color: #333; line-height: 1.25; margin: 0 0 2px 0; }
-#instr-print-stage .fc-obs-g, .preview-box .fc-page .fc-obs-g { font-size: 9.5px; margin-top: 3px; border-top: 1px dotted #666; padding-top: 2px; }
-#instr-print-stage .fc-add, .preview-box .fc-page .fc-add { font-size: 9.5px; margin-top: 3px; color: #333; }
-@page { margin: 12mm; }
+#instr-print-stage h4, .preview-box .fc-page h4 { font-size: 10pt; margin: 8px 0 3px; text-transform: uppercase; }
+#instr-print-stage .fc-crit, .preview-box .fc-page .fc-crit { font-size: 8pt; margin: 2px 0 4px; }
+#instr-print-stage .fc-disc, .preview-box .fc-page .fc-disc { font-size: 9pt; margin-top: 2px; }
+#instr-print-stage .fc-sub, .preview-box .fc-page .fc-sub { font-size: 8pt; }
+#instr-print-stage .fc-bloco, .preview-box .fc-page .fc-bloco { margin: 5px 0; page-break-inside: avoid; break-inside: avoid; }
+#instr-print-stage .fc-lin, .preview-box .fc-page .fc-lin { border-bottom: 1px solid #000; height: 16px; }
+#instr-print-stage .fc-sign, .preview-box .fc-page .fc-sign { display: flex; gap: 24px; margin-top: 20px; }
+#instr-print-stage .fc-sign div, .preview-box .fc-page .fc-sign div { flex: 1; border-top: 1px solid #000; padding-top: 3px; text-align: center; font-size: 9pt; }
+#instr-print-stage .fc-nomes, .preview-box .fc-page .fc-nomes { border: 1.5px solid #000; padding: 3px 8px; margin: 3px 0 2px; min-height: 20px; font-size: 9pt; }
+#instr-print-stage .fc-nomes ol, .preview-box .fc-page .fc-nomes ol { columns: 1; margin: 0 0 0 16px; padding: 0; }
+#instr-print-stage .fc-nomes li, .preview-box .fc-page .fc-nomes li { break-inside: avoid; font-size: 10.5pt !important; line-height: 1.35; }
+#instr-print-stage .fc-nome, .preview-box .fc-page .fc-nome { font-size: 11pt; font-weight: bold; line-height: 1.2; }
+#instr-print-stage .fc-obs, .preview-box .fc-page .fc-obs { font-size: 9pt; font-style: italic; color: #222; line-height: 1.25; margin: 0 0 2px 0; }
+#instr-print-stage .fc-neg, .preview-box .fc-page .fc-neg { font-style: normal; font-size: 9pt; font-weight: bold; }
+#instr-print-stage .fc-obs-g, .preview-box .fc-page .fc-obs-g { font-size: 9pt; margin-top: 3px; border-top: 1px dotted #666; padding-top: 2px; }
+#instr-print-stage .fc-add, .preview-box .fc-page .fc-add { font-size: 8pt; margin-top: 3px; color: #333; }
+#instr-print-stage .fc-grid, .preview-box .fc-page .fc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; }
+#instr-print-stage .fc-grid .fc-bloco, .preview-box .fc-page .fc-grid .fc-bloco { margin: 3px 0; }
+/* Orientação paisagem (classe aplicada pelo seletor de orientação) — só na impressão */
+@media print {
+  body.print-landscape #instr-print-stage .fc-grid, body.print-landscape .preview-box .fc-page .fc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body.print-landscape .fc-reg-grid { grid-template-columns: repeat(4, 1fr); }
+}
+@page { margin: 10mm; }
+.fc-regentes { margin-top: 14px; page-break-inside: avoid; break-inside: avoid; }
+.fc-regentes > b { display: block; font-size: 9pt; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+.fc-reg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+.fc-reg { border-bottom: 1px solid #000; height: 24px; }
+@media screen { .fc-regentes > b { color: var(--ink-2); font-size: 12px; } .fc-reg { border-bottom: 1px dashed var(--border-strong); height: 34px; } }
 /* Ajudas de exibição: versões só-tela / só-impressão */
 @media print { .fc-screen { display: none !important; } }
 .container.container-preview { max-width: 1120px; }
+
+/* ──────────── IMPRESSÃO COMPACTA: RETRATO E PAISAGEM ────────────
+   Regra de fontes: nomes, títulos e dados importantes ≥ 9pt; 8pt só em notas de rodapé/avisos. */
+.fc-op { display: block; }
+.ata-lista, .ata-obs-l { display: block; }
+.ata-item { display: block; }
+.ata-obs-l { margin-top: 3px; }
+@media print {
+  /* Ata (pré-visualização impressa) */
+  .preview-box { font-size: 10pt; line-height: 1.35; }
+  .preview-box table { margin: 5px 0; }
+  .preview-box table td, .preview-box table th { font-size: 9pt; padding: 3px 6px; line-height: 1.3; }
+  .preview-box h3 { font-size: 10pt; margin: 9px 0 4px; padding-bottom: 2px; }
+  .preview-box h4.rf-sub { font-size: 10pt; margin: 8px 0 3px; }
+  .preview-box .school-header { margin-bottom: 8px; padding-bottom: 6px; }
+  .preview-box .school-header h2 { font-size: 12pt; line-height: 1.25; }
+  .preview-box .school-header p { font-size: 10pt; margin-top: 1px; line-height: 1.3; }
+  .preview-box p { margin: 3px 0; }
+  .preview-box p.rf-crit { font-size: 9pt; }
+  .preview-box p.rf-nota, .preview-box small { font-size: 8pt; }
+  .preview-box ol.rf-lista { font-size: 9.5pt; margin: 3px 0 3px 18px; column-gap: 20px; }
+  .preview-box .sign-row { margin-top: 26px; gap: 24px; page-break-inside: avoid; break-inside: avoid; }
+  .preview-box .sign-line { font-size: 9pt; padding-top: 4px; }
+  .ata-lista { columns: 2; column-gap: 20px; }
+  .ata-item { break-inside: avoid; }
+  .ata-sec { break-inside: avoid; }
+  .page-intro, #toast { display: none !important; }
+}
+@media print {
+  /* ===== Paisagem ===== */
+  body.print-landscape .preview-box .school-header { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 18px; }
+  body.print-landscape .preview-box .school-header p { margin-top: 0; }
+  body.print-landscape .preview-box ol.rf-lista:not(.rf-um) { columns: 3; }
+  body.print-landscape .ata-secoes { column-count: 2; column-gap: 12mm; column-rule: 1px solid #bbb; }
+  body.print-landscape .ata-secoes .ata-lista { columns: 1; }
+  body.print-landscape .preview-box .sign-row { margin-top: 18px; }
+
+  /* Folha do Conselho Final (professor) */
+  body.print-landscape :is(#instr-print-stage, .preview-box) .fc-page { line-height: 1.25; }
+  body.print-landscape :is(#instr-print-stage, .preview-box) .fc-head { padding-bottom: 2px; margin-bottom: 4px; line-height: 1.25; }
+  body.print-landscape :is(#instr-print-stage, .preview-box) .fc-head br:first-of-type { display: none; }
+  body.print-landscape :is(#instr-print-stage, .preview-box) .fc-head b::after { content: " — "; }
+  body.print-landscape :is(#instr-print-stage, .preview-box) table.fc-id,
+  body.print-landscape :is(#instr-print-stage, .preview-box) table.fc-id tbody { display: block; width: 100%; }
+  body.print-landscape :is(#instr-print-stage, .preview-box) table.fc-id tbody { display: grid; grid-template-columns: 1fr 3fr 1.6fr 1fr 1fr 1fr; }
+  body.print-landscape :is(#instr-print-stage, .preview-box) table.fc-id tr { display: contents; }
+  body.print-landscape :is(#instr-print-stage, .preview-box) table.fc-id td { margin: 0 -1px 0 0; }
+  body.print-landscape :is(#instr-print-stage, .preview-box) h4 { margin: 5px 0 2px; }
+  body.print-landscape :is(#instr-print-stage, .preview-box) table.fc-tab { table-layout: fixed; }
+  body.print-landscape :is(#instr-print-stage, .preview-box) table.fc-tab th, body.print-landscape :is(#instr-print-stage, .preview-box) table.fc-tab td { padding: 2px 4px; }
+  body.print-landscape table.fc-tab th:nth-child(1) { width: 3% !important; }
+  body.print-landscape table.fc-tab th:nth-child(2) { width: 21% !important; }
+  body.print-landscape table.fc-tab th:nth-child(3) { width: 24% !important; }
+  body.print-landscape table.fc-tab th:nth-child(4) { width: 25% !important; }
+  body.print-landscape table.fc-tab th:nth-child(5) { width: 15% !important; }
+  body.print-landscape table.fc-tab th:nth-child(6) { width: 12% !important; }
+  body.print-landscape .fc-op { display: inline-block; margin-right: 8px; white-space: nowrap; }
+  body.print-landscape :is(#instr-print-stage, .preview-box) .fc-bloco { margin: 3px 0; }
+  body.print-landscape :is(#instr-print-stage, .preview-box) .fc-lin { height: 14px; }
+  body.print-landscape :is(#instr-print-stage, .preview-box) .fc-sign { margin-top: 14px; }
+  body.print-landscape :is(#instr-print-stage, .preview-box) .fc-regentes { margin-top: 8px; }
+  body.print-landscape .fc-reg { height: 20px; }
+}
 
 /* ──────────── PRÉ-VISUALIZAÇÃO: layout moderno (só na tela; a impressão continua igual) ──────────── */
 @media screen {
@@ -1275,7 +1350,7 @@ html.embedded body { background: var(--surface); }
   /* Identificação em cartões */
   .preview-box .fc-page table.fc-id { border-collapse: separate; border-spacing: 8px; width: calc(100% + 16px); margin: 0 -8px 4px; }
   .preview-box .fc-page table.fc-id td { border: none; background: var(--surface); border-radius: 10px; padding: 10px 14px; font-size: 15px; font-weight: 600; }
-  .preview-box .fc-page table.fc-id td b { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-3); font-weight: 600; }
+  .preview-box .fc-page table.fc-id td b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-3); font-weight: 600; }
 
   /* Títulos de seção */
   .preview-box .fc-page h4 {
@@ -1300,7 +1375,7 @@ html.embedded body { background: var(--surface); }
   .preview-box .fc-page table.fc-tab { border-collapse: separate; border-spacing: 0; margin: 8px 0; border: 1px solid var(--border); border-radius: 12px; }
   .preview-box .fc-page table.fc-tab th {
     background: var(--blue-lt); color: var(--blue); border: none; border-bottom: 1px solid var(--border);
-    font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 11px 12px; text-align: left;
+    font-size: 12px; text-transform: uppercase; letter-spacing: .05em; padding: 11px 12px; text-align: left;
     position: sticky; top: 112px; z-index: 5;
   }
   .preview-box .fc-page table.fc-tab th:first-child { border-top-left-radius: 11px; text-align: center; }
@@ -1318,7 +1393,7 @@ html.embedded body { background: var(--surface); }
   .preview-box .fc-badge.prog { background: var(--teal-lt); color: var(--teal); }
   .preview-box .fc-badge.oer  { background: var(--amber-lt); color: var(--amber); }
   .preview-box .fc-badge.def  { background: var(--red-lt); color: var(--red); }
-  .preview-box .fc-page .fc-tag { display: block; width: fit-content; padding: 3px 10px; border-radius: 999px; font-size: 11px; line-height: 1.3; margin: 0 0 5px; font-style: normal; font-weight: 700; }
+  .preview-box .fc-page .fc-tag { display: block; width: fit-content; padding: 3px 10px; border-radius: 999px; font-size: 12px; line-height: 1.3; margin: 0 0 5px; font-style: normal; font-weight: 700; }
   .preview-box .fc-page .fc-tag.fica { background: var(--red-lt); color: var(--red); }
   .preview-box .fc-page .fc-tag.ret  { background: var(--violet-lt); color: var(--violet); }
   .preview-box .fc-page .fc-tag.bi   { background: var(--red); color: #fff; }
@@ -1754,15 +1829,22 @@ html.embedded body { background: var(--surface); }
             <option value="geral">📊 Resumo Geral — Todas as Turmas</option>
           </select>
         </div>
+        <div class="field" style="margin-bottom:0; max-width:190px">
+          <label>Orientação da impressão</label>
+          <select id="sel-orient" onchange="aplicarOrientacao()">
+            <option value="portrait">Retrato</option>
+            <option value="landscape">Paisagem</option>
+          </select>
+        </div>
         <div style="flex-shrink:0; padding-bottom:0">
           <div class="btn-row" style="margin-top:0">
             <button class="btn btn-primary" onclick="renderPreview()">🔄 Atualizar</button>
-            <button class="btn btn-accent" onclick="window.print()">🖨️ Imprimir / PDF</button>
+            <button class="btn btn-accent" onclick="aplicarOrientacao();window.print()">🖨️ Imprimir / PDF</button>
             <button class="btn btn-outline" onclick="imprimirFolhasConselho()" title="Folha por turma para o professor referência preencher no Conselho Final">📝 Folha do Conselho Final (professor)</button>
           </div>
         </div>
       </div>
-      <p class="hint" style="margin-top:10px">Para salvar como PDF: use "Imprimir → Salvar como PDF" no seu navegador. O botão "Folha do Conselho Final" imprime, para a turma selecionada (ou para todas, no Resumo Geral), a folha do professor referência com a situação sugerida pelas notas para confirmar.</p>
+      <p class="hint" style="margin-top:10px">Para salvar como PDF: use "Imprimir → Salvar como PDF" no seu navegador. Escolha a orientação (retrato ou paisagem) antes de imprimir; na paisagem os quadros ocupam três colunas. O botão "Folha do Conselho Final" imprime, para a turma selecionada (ou para todas, no Resumo Geral), a folha do professor referência com a situação sugerida pelas notas para confirmar.</p>
     </div>
 
     <div class="preview-box" id="preview-content">
@@ -2707,9 +2789,9 @@ async function renderPreview() {
 }
 
 function renderFichaHTML(f) {
-  const formatAlunos = arr => arr.length ? ordenarAlunosPorNome(arr.map(normalizarAluno)).map((a,i)=>{
-    return `${i+1}. ${a.nome}${a.matricula!=null && a.matricula!=='' ? ` <span style="color:var(--ink-3);font-size:11px">(mat. ${a.matricula})</span>` : ''}`;
-  }).join('<br>') : '<em>Nenhum indicado</em>';
+  const formatAlunos = arr => arr.length ? '<span class="ata-lista">' + ordenarAlunosPorNome(arr.map(normalizarAluno)).map((a,i)=>{
+    return `<span class="ata-item">${i+1}. ${a.nome}${a.matricula!=null && a.matricula!=='' ? ` <span style="color:var(--ink-3);font-size:11px">(mat. ${a.matricula})</span>` : ''}</span>`;
+  }).join('') + '</span>' : '<em>Nenhum indicado</em>';
   const fmtDate = d => d ? new Date(d+'T00:00').toLocaleDateString('pt-BR') : '___/___/___';
   const formatObsPorAluno = list => (list && list.length)
     ? `<div style="margin-top:6px">${list.map(o => `<div><em><strong>${o.aluno && o.aluno.nome ? escHtml(o.aluno.nome) : 'Observação geral'}:</strong> ${escHtml(o.texto)}</em></div>`).join('')}</div>`
@@ -2723,7 +2805,7 @@ function renderFichaHTML(f) {
     ${String(f.trimestre || TRIMESTRE_ATUAL) === '3' ? '<p><strong>Conselho Final — Progressão, O.E.R. e Recuperação Final</strong></p>' : ''}
     <p>Coordenação Pedagógica: Everton Correa Alves</p>
   </div>
-  <table>
+  <table class="ata-id">
     <tr>
       <td><strong>Data:</strong> ${fmtDate(f.data)}</td>
       <td><strong>Professor Referência:</strong> ${profNome || '______________________'}</td>
@@ -2736,39 +2818,60 @@ function renderFichaHTML(f) {
     </tr>
   </table>
   ${rfSecaoPreview(f)}
+  <div class="ata-secoes">
+  <div class="ata-sec">
   <h3>PERFIL DA TURMA</h3>
   <p>${f.perfil || '<em>Não preenchido</em>'}</p>
+  </div>
+  <div class="ata-sec">
   <h3>INDICAÇÕES PARA REMANEJAMENTO</h3>
   ${f.remanejamento.naoSeAplica ? '<em>Não se aplica.</em>' : `
   ${formatAlunos(f.remanejamento.alunos)}
-  ${f.remanejamento.obs ? `<br><em>Obs: ${f.remanejamento.obs}</em>` : ''}`}
+  ${f.remanejamento.obs ? `<span class="ata-obs-l"><em>Obs: ${f.remanejamento.obs}</em></span>` : ''}`}
+  </div>
+  <div class="ata-sec">
   <h3>ALUNOS COM APROVEITAMENTO ABAIXO DO ESPERADO</h3>
   ${formatAlunos(f.baixo.alunos)}
   ${formatObsPorAluno(f.baixo.obsPorAluno)}
+  </div>
+  <div class="ata-sec">
   <h3>ALUNOS COM PROBLEMAS DISCIPLINARES</h3>
   ${formatAlunos(f.disciplina.alunos)}
   ${formatObsPorAluno(f.disciplina.obsPorAluno)}
+  </div>
+  <div class="ata-sec">
   <h3>ALUNOS DESTAQUE</h3>
   ${formatAlunos(f.destaque.alunos)}
-  ${f.destaque.obs ? `<br><em>Obs: ${f.destaque.obs}</em>` : ''}
+  ${f.destaque.obs ? `<span class="ata-obs-l"><em>Obs: ${f.destaque.obs}</em></span>` : ''}
+  </div>
+  <div class="ata-sec">
   <h3>PROJETOS PARA O TRIMESTRE SEGUINTE</h3>
   <p>${f.projetos || '<em>Não preenchido</em>'}</p>
+  </div>
+  <div class="ata-sec">
   <h3>AÇÕES DESENVOLVIDAS PARA MINIMIZAR DIFICULDADES</h3>
   <p>${f.acoes || '<em>Não preenchido</em>'}</p>
+  </div>
+  <div class="ata-sec">
   <h3>ENCAMINHAMENTOS SUGERIDOS</h3>
   <p><strong>Tipos:</strong> ${f.enc.checks.map(c=>encLabels[c]||c).join(' | ') || 'Nenhum selecionado'}</p>
   ${f.enc.ped.alunos.length ? `<p><strong>Acomp. pedagógico individual:</strong><br>${formatAlunos(f.enc.ped.alunos)}</p>` : ''}
   ${f.enc.familia.alunos.length ? `<p><strong>Conversa com família:</strong><br>${formatAlunos(f.enc.familia.alunos)}</p>` : ''}
   ${f.enc.medico.alunos.length ? `<p><strong>Avaliação médica/psicológica:</strong><br>${formatAlunos(f.enc.medico.alunos)}</p>` : ''}
   ${f.enc.outros ? `<p><strong>Outros:</strong> ${f.enc.outros}</p>` : ''}
+  </div>
+  <div class="ata-sec">
   <h3>ALUNOS EM RISCO DE RETENÇÃO</h3>
   ${formatAlunos((f.retencao || {alunos:[]}).alunos)}
   ${formatObsPorAluno((f.retencao || {}).obsPorAluno)}
+  </div>
+  </div>
   <div class="sign-row">
     <div class="sign-line">Professor Referência<br><br>${profNome || '______________________________'}</div>
-    <div class="sign-line">Coordenação Pedagógica<br><br>Everton Correa Alves</div>
+    <div class="sign-line">Coordenação Pedagógica${String(f.trimestre || TRIMESTRE_ATUAL) === '3' ? '' : '<br><br>Everton Correa Alves'}</div>
     <div class="sign-line">Direção<br><br>______________________________</div>
-  </div>`;
+  </div>
+  ${String(f.trimestre || TRIMESTRE_ATUAL) === '3' ? '<div class="fc-regentes"><b>Demais professores regentes</b><div class="fc-reg-grid">' + '<div class="fc-reg"></div>'.repeat(8) + '</div></div>' : ''}`;
 }
 
 function renderGeralHTML() {
@@ -3891,7 +3994,7 @@ function rfSecaoPreview(f){
     if(ds.some(d => d.risco)) temRisco = true;
     const rs = Math.max(ds.length, 1);
     const cab = '<td rowspan="' + rs + '" class="c">' + (n + 1) + '</td><td rowspan="' + rs + '"><strong>' + escHtml(it.aluno.nome) + '</strong>' + alt(it)
-      + (it.obs ? '<div style="font-size:11px;margin-top:3px"><em>Obs.: ' + escHtml(it.obs) + '</em></div>' : '') + '</td>';
+      + (it.obs ? '<div style="font-size:12px;margin-top:3px"><em>Obs.: ' + escHtml(it.obs) + '</em></div>' : '') + '</td>';
     if(!ds.length) return '<tr>' + cab + '<td colspan="6"><em>Nenhuma disciplina abaixo de 60 (inclusão por decisão do Conselho).</em></td></tr>';
     return ds.map((d, j) => '<tr>' + (j === 0 ? cab : '') + '<td>' + escHtml(rfTitulo(d.d)) + '</td>'
       + [0,1,2].map(i => '<td class="c">' + (d.t[i] === null ? '—' : d.t[i]) + '</td>').join('')
@@ -3933,7 +4036,7 @@ const RETIDOS_2025 = [];
 async function folhaTurmaHTML(t, semNotas){
   const linhas = n => '<div class="fc-lin"></div>'.repeat(n);
   const cx = '☐';
-  const decOpcoes = ['APTO','RETIDO','OER-Rec. FINAL','FICA','RECLASSIFICAÇÃO'].map(o => cx + ' <b>' + o + '</b>').join('<br>');
+  const decOpcoes = ['APTO','RETIDO','OER-Rec. FINAL','FICA','RECLASSIFICAÇÃO'].map(o => '<span class="fc-op">' + cx + ' <b>' + o + '</b></span>').join('');
   // Nomes já indicados nos trimestres anteriores (ficha mais recente da turma), só de alunos ainda no cadastro.
   const listaNomes = (t, base, arr) => {
     const roster = ((TURMAS[t] || {}).alunos || []).map(normalizarAluno);
@@ -4020,7 +4123,7 @@ async function folhaTurmaHTML(t, semNotas){
       + '<p class="fc-crit fc-print">' + crit + '</p><details class="fc-det fc-screen"><summary>Como a sugestão é calculada</summary><p>' + crit + '</p></details>'
       + '<table class="fc-tab"><thead><tr><th class="c" style="width:4%">Nº</th><th style="width:28%">Aluno</th><th style="width:20%">Sugestão pelas notas<br>(disciplinas abaixo de 60)</th><th style="width:18%">Decisão do Conselho</th><th style="width:17%">Observação</th><th style="width:13%">Observações 2</th></tr></thead><tbody>'
       + (corpo || '<tr><td colspan="6"><i>Nenhum aluno cadastrado.</i></td></tr>')
-      + '<tr><td class="c">' + (itens.length + 1) + '</td><td><i style="font-size:9px;color:#444">Aluno não listado (matrícula nova):</i></td><td></td><td>' + decOpcoes + '</td><td></td><td></td></tr>'
+      + '<tr><td class="c">' + (itens.length + 1) + '</td><td><i style="font-size:9pt;color:#444">Aluno não listado (matrícula nova):</i></td><td></td><td>' + decOpcoes + '</td><td></td><td></td></tr>'
       + '</tbody></table>'
       + '<h4>2. Demais registros do Conselho</h4>'
       + (base ? '<p class="fc-crit fc-note"><b>Folha pré-preenchida com os dados do ' + base.trimestre + 'º trimestre</b> (nomes, observações por aluno, justificativas e encaminhamentos marcados). <b>Risque</b> o que não se aplica mais e <b>acrescente</b> o que for novo nas linhas abaixo de cada quadro.</p>' : '')
@@ -4041,8 +4144,19 @@ async function folhaTurmaHTML(t, semNotas){
       + bloco(t, base, 'Avaliação médica / psicológica — alunos', base && base.enc && base.enc.medico && base.enc.medico.alunos)
       + '</div>'
       + '<div class="fc-bloco"><b>Observações sobre O.E.R. e Recuperação Final</b>' + linhas(3) + '</div>'
-      + '<div class="fc-sign"><div>Professor Referência</div><div>Coordenação Pedagógica<br>Everton Correa Alves</div><div>Direção</div></div>'
+      + '<div class="fc-sign"><div>Professor Referência</div><div>Coordenação Pedagógica</div><div>Direção</div></div>'
+      + '<div class="fc-regentes"><b>Demais professores regentes</b><div class="fc-reg-grid">' + '<div class="fc-reg"></div>'.repeat(8) + '</div></div>'
       + '</section>';
+}
+
+// Orientação da página impressa (retrato/paisagem): ajusta o @page e uma classe usada no layout em colunas.
+function aplicarOrientacao(){
+  const sel = document.getElementById('sel-orient');
+  const o = sel && sel.value === 'landscape' ? 'landscape' : 'portrait';
+  let st = document.getElementById('page-orient');
+  if(!st){ st = document.createElement('style'); st.id = 'page-orient'; document.head.appendChild(st); }
+  st.textContent = '@page { size: A4 ' + o + '; margin: ' + (o === 'landscape' ? '8mm 10mm' : '10mm') + '; }';
+  document.body.classList.toggle('print-landscape', o === 'landscape');
 }
 
 async function imprimirFolhasConselho(){
@@ -4054,6 +4168,7 @@ async function imprimirFolhasConselho(){
   for(const t of turmas) html += await folhaTurmaHTML(t, semNotas);
   document.getElementById('instr-print-stage').innerHTML = html;
   document.body.classList.add('instr-print-mode');
+  aplicarOrientacao();
   if(semNotas.length) showToast('⚠️ Sem notas encontradas para: ' + semNotas.join(', ') + '. A folha sai sem sugestão.');
   window.print();
 }
