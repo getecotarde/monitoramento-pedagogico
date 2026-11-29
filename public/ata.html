@@ -1887,8 +1887,8 @@ html.embedded body { background: var(--surface); }
         <div class="field" style="margin-bottom:0; max-width:360px">
           <label>Orientação da impressão</label>
           <select id="sel-orient" onchange="aplicarOrientacao()">
-            <option value="mixed2" selected>Misto: listagem em paisagem + restante em retrato (2 etapas)</option>
-            <option value="mixed">Misto em um único PDF (só em alguns navegadores)</option>
+            <option value="mixed" selected>Misto em um único PDF: listagem em paisagem + restante em retrato</option>
+            <option value="mixed2">Misto em 2 etapas (2 PDFs; use se o navegador não respeitar o PDF único)</option>
             <option value="portrait">Retrato</option>
             <option value="landscape">Paisagem</option>
           </select>
@@ -4258,15 +4258,15 @@ async function folhaTurmaHTML(t, semNotas){
         + '<td>' + decOpcoes + '</td>'
         + '<td>' + obsSituacao(it) + '</td><td></td></tr>';
     }).join('');
-    const crit = 'Sugestão calculada pelas notas do app Análise Trimestral. <b>3º trimestre lançado:</b> Progressão = 60 ou mais na soma dos 3 trimestres em todas as disciplinas; O.E.R. e Recuperação Final (processos concomitantes) = alguma disciplina abaixo de 60. <b>3º trimestre em andamento:</b> precisa de até 24 pontos no 3º em todas as disciplinas = possível progressão; precisa de mais de 24 em alguma = risco de O.E.R. (* nota do 1º ou 2º ainda não lançada). Sugestão: <b>' + c.prog + '</b> em progressão (' + c.poss + ' possível) · <b>' + c.oer + '</b> em O.E.R./Rec. Final (' + c.risco + ' em risco) · <b>' + c.def + '</b> a definir.';
+    const crit = '<b>Orientação para a decisão final</b> (3º trimestre em andamento) — confira a sugestão pelas notas e as observações, e marque a decisão do Conselho:<br>• Demanda de até 24 pontos no 3º trimestre em <u>todas</u> as disciplinas = progressão: <b>APTO</b>.<br>• Demanda de mais de 24 pontos em <u>alguma</u> disciplina = O.E.R./Rec. Final, com indicação de <b>RETIDO</b> ou <b>APTO</b>.<br>• Estudante infrequente = FICA, com possibilidade de <b>RECLASSIFICAÇÃO</b> ou <b>RETIDO</b>.<br>• Estudante retido em 2025 = <b>APTO</b> ou <b>RETIDO</b> (bi-retenção recomendável? adaptações e PDI aplicados?)';
     return '<section class="fc-page" data-turma="' + escHtml(t) + '" data-prof="' + escHtml(prof || '') + '">'
       + '<div class="fc-parte1">'
       + '<div class="fc-head">' + LOGO_IMG + '<b>ESCOLA MUNICIPAL GERALDO TEIXEIRA DA COSTA</b><br>CONSELHO DE CLASSE FINAL — 3º TRIMESTRE 2026<br><span>Folha de registro do Professor Referência — Progressão, O.E.R. e Recuperação Final</span></div>'
       + '<table class="fc-id"><tr><td><b>Turma:</b> ' + escHtml(t) + '</td><td><b>Professor Referência:</b> ' + (prof ? escHtml(prof) : '________________________') + '</td><td><b>Data:</b> ___/___/______</td></tr>'
       + '<tr><td><b>Meninos:</b> ' + d.meninos + '</td><td><b>Meninas:</b> ' + d.meninas + '</td><td><b>Total:</b> ' + d.total + '</td></tr></table>'
-      + '<h4>1. Situação dos alunos — confirmar ou alterar</h4>'
+      + '<h4>1. Situação dos alunos — decisão do Conselho</h4>'
       + '<div class="fc-chips fc-screen"><span class="fc-chip"><b>' + itens.length + '</b> alunos</span><span class="fc-chip prog"><b>' + c.prog + '</b> progressão</span><span class="fc-chip oer"><b>' + c.oer + '</b> O.E.R./Rec. Final</span>' + (c.def ? '<span class="fc-chip def"><b>' + c.def + '</b> a definir</span>' : '') + '</div>'
-      + '<p class="fc-crit fc-print">' + crit + '</p><details class="fc-det fc-screen"><summary>Como a sugestão é calculada</summary><p>' + crit + '</p></details>'
+      + '<p class="fc-crit fc-print">' + crit + '</p><details class="fc-det fc-screen"><summary>Como orientar a decisão do Conselho</summary><p>' + crit + '</p></details>'
       + '<table class="fc-tab"><thead><tr><th class="c" style="width:4%">Nº</th><th style="width:28%">Aluno</th><th style="width:20%">Sugestão pelas notas<br>(disciplinas abaixo de 60)</th><th style="width:18%">Decisão do Conselho</th><th style="width:17%">Observação</th><th style="width:13%">Observações 2</th></tr></thead><tbody>'
       + (corpo || '<tr><td colspan="6"><i>Nenhum aluno cadastrado.</i></td></tr>')
       + '<tr><td class="c">' + (itens.length + 1) + '</td><td><i style="font-size:9pt;color:#444">Aluno não listado (matrícula nova):</i></td><td></td><td>' + decOpcoes + '</td><td></td><td></td></tr>'
@@ -4299,7 +4299,7 @@ async function folhaTurmaHTML(t, semNotas){
 // Orientação da página impressa (retrato/paisagem): ajusta o @page e uma classe usada no layout em colunas.
 function aplicarOrientacao(fase){
   const sel = document.getElementById('sel-orient');
-  const v = sel ? sel.value : 'mixed2';
+  const v = sel ? sel.value : 'mixed';
   let o = v === 'landscape' ? 'landscape' : 'portrait';
   if(v === 'mixed2' && fase === 'p1') o = 'landscape';   // etapa 1 do modo misto: listagem em paisagem
   let st = document.getElementById('page-orient');
@@ -4432,7 +4432,7 @@ async function imprimirFolhasConselho(){
   const turmas = val === 'geral' ? Object.keys(TURMAS).sort() : [val];
   if(!turmas.length){ showToast('⚠️ Nenhuma turma disponível.'); return; }
   showToast('⏳ Preparando as folhas…');
-  const modo = (document.getElementById('sel-orient') || {}).value || 'mixed2';
+  const modo = (document.getElementById('sel-orient') || {}).value || 'mixed';
   let semNotas = [], html = '';
   for(const t of turmas) html += await folhaTurmaPaginada(t, semNotas, modo);
   window.__rodapeMargem = '';
