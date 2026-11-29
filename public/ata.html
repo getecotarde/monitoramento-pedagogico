@@ -1352,7 +1352,7 @@ html.embedded body { background: var(--surface); }
 
 /* ──────────── MODO MISTO: listagem de alunos (parte 1 da Folha) em paisagem; resto em retrato ──────────── */
 @media print {
-  body.print-mixed .fc-parte1 { page: fc-lista; }
+  body.print-mixed1 .fc-parte1, body.print-mixed1 .fc-pg-L { page: fc-lista; }
   body.print-mixed .fc-parte1 .fc-head { padding-bottom: 2px; margin-bottom: 4px; line-height: 1.25; padding-left: 20mm; padding-right: 20mm; min-height: 14mm; }
   body.print-mixed .fc-parte1 .doc-logo { height: 14mm; }
   body.print-mixed .fc-parte1 .fc-head br:first-of-type { display: none; }
@@ -1371,6 +1371,16 @@ html.embedded body { background: var(--surface); }
   body.print-mixed .fc-parte1 table.fc-tab th:nth-child(5) { width: 20% !important; }
   body.print-mixed .fc-parte1 table.fc-tab th:nth-child(6) { width: 12% !important; }
   body.print-mixed .fc-parte1 .fc-op { display: inline-block; margin-right: 8px; white-space: nowrap; }
+}
+
+/* ──────────── PÁGINAS DA FOLHA DO CONSELHO: numeração "X de Y" e rodapé (turma + professor referência) ──────────── */
+@media print {
+  #instr-print-stage .fc-pg { position: relative; overflow: hidden; box-sizing: border-box; page-break-after: auto !important; break-after: auto !important; }
+  #instr-print-stage .fc-pg + .fc-pg { page-break-before: always; break-before: page; }
+  #instr-print-stage .fc-pg-L { height: 193mm; }
+  #instr-print-stage .fc-pg-P { height: 276mm; }
+  .fc-rodape { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 12px; font: 8pt Arial, sans-serif; color: #333; border-top: 1px solid #888; padding-top: 1mm; }
+  body.print-fase-p1 .fc-pg[data-parte="2"], body.print-fase-p2 .fc-pg[data-parte="1"] { display: none !important; }
 }
 
 /* ──────────── PRÉ-VISUALIZAÇÃO: layout moderno (só na tela; a impressão continua igual) ──────────── */
@@ -1874,10 +1884,11 @@ html.embedded body { background: var(--surface); }
             <option value="geral">📊 Resumo Geral — Todas as Turmas</option>
           </select>
         </div>
-        <div class="field" style="margin-bottom:0; max-width:300px">
+        <div class="field" style="margin-bottom:0; max-width:360px">
           <label>Orientação da impressão</label>
           <select id="sel-orient" onchange="aplicarOrientacao()">
-            <option value="mixed" selected>Misto: listagem em paisagem, resto em retrato</option>
+            <option value="mixed2" selected>Misto: listagem em paisagem + restante em retrato (2 etapas)</option>
+            <option value="mixed">Misto em um único PDF (só em alguns navegadores)</option>
             <option value="portrait">Retrato</option>
             <option value="landscape">Paisagem</option>
           </select>
@@ -1885,7 +1896,7 @@ html.embedded body { background: var(--surface); }
         <div style="flex-shrink:0; padding-bottom:0">
           <div class="btn-row" style="margin-top:0">
             <button class="btn btn-primary" onclick="renderPreview()">🔄 Atualizar</button>
-            <button class="btn btn-accent" onclick="aplicarOrientacao();window.print()">🖨️ Imprimir / PDF</button>
+            <button class="btn btn-accent" onclick="imprimirPreview()">🖨️ Imprimir / PDF</button>
             <button class="btn btn-outline" onclick="imprimirFolhasConselho()" title="Folha por turma para o professor referência preencher no Conselho Final">📝 Folha do Conselho Final (professor)</button>
           </div>
         </div>
@@ -1893,7 +1904,7 @@ html.embedded body { background: var(--surface); }
       <p class="hint" style="margin-top:10px">Para salvar como PDF: use "Imprimir → Salvar como PDF" no seu navegador. Escolha a orientação (retrato ou paisagem) antes de imprimir; na paisagem os quadros ocupam três colunas. O botão "Folha do Conselho Final" imprime, para a turma selecionada (ou para todas, no Resumo Geral), a folha do professor referência com a situação sugerida pelas notas para confirmar.</p>
       <details class="no-print" style="margin-top:10px">
         <summary style="cursor:pointer;font-weight:600">🏷️ FICA e bi-retidos (vindos da Análise Trimestral)</summary>
-        <p class="hint" style="margin:6px 0">As marcações da aba "FICA / Bi-retidos" da Análise Trimestral são lidas automaticamente quando ela foi usada neste mesmo navegador e endereço. Se o resumo abaixo disser que não há marcação, exporte o CSV nessa aba e importe aqui. Na Folha do Conselho, a coluna Observação mostra "FICA" e "BI-RETIDO"; bi-retido em O.E.R./Rec. Final sai como "Possível bi-retenção?".</p>
+        <p class="hint" style="margin:6px 0">As marcações da aba "FICA / Bi-retidos" da Análise Trimestral são lidas automaticamente quando ela foi usada neste mesmo navegador e endereço. Se o resumo abaixo disser que não há marcação, exporte o CSV nessa aba e importe aqui. Na Folha do Conselho, a coluna Observação mostra "FICA" e "RETIDO 2025"; quem foi retido em 2025 e também está em O.E.R./Rec. Final sai com "BI-RETIDO 2026?".</p>
         <div class="btn-row" style="margin:4px 0">
           <label class="btn btn-outline" style="cursor:pointer">📥 Importar CSV (fica-biretidos.csv)<input type="file" accept=".csv,text/csv" hidden onchange="importarFicaBiCsv(this)"></label>
           <button class="btn btn-outline" type="button" onclick="limparFicaBiImportado()">Limpar importação</button>
@@ -2826,7 +2837,8 @@ async function renderPreview() {
   try { atualizarInfoFicaBi(); } catch(e) {}
   const val = document.getElementById('prev-turma-sel').value;
   const box = document.getElementById('preview-content');
-  if (val === 'geral') { box.innerHTML = renderGeralHTML(); return; }
+  box.dataset.rodape = '';
+  if (val === 'geral') { box.innerHTML = renderGeralHTML(); box.dataset.rodape = 'Resumo geral — Conselho de Classe'; return; }
   const f = fichasDoTrimestre()[val];
   if (!f && TRIMESTRE_ATUAL === '3' && TURMAS[val]) {
     // 3º trimestre sem ficha salva: mostra a folha já pré-preenchida com o 2º trimestre + situação de cada aluno.
@@ -2842,6 +2854,8 @@ async function renderPreview() {
     return;
   }
   box.innerHTML = renderFichaHTML(f);
+  const profRod = String(f.trimestre || TRIMESTRE_ATUAL) === '3' ? professorAtual(f.turma, f.professor) : f.professor;
+  box.dataset.rodape = 'Ata do Conselho de Classe — Turma ' + val + ' · Professor Referência: ' + (profRod || 'não informado');
 }
 
 function renderFichaHTML(f) {
@@ -3680,9 +3694,18 @@ function imprimirInstrumentosSelecionados(){
 
 // Restaura a tela ao estado normal depois da impressão/PDF.
 window.addEventListener('afterprint', () => {
-  document.body.classList.remove('instr-print-mode');
-  const stage = document.getElementById('instr-print-stage');
-  if (stage) stage.innerHTML = '';
+  if(window.__fase2){
+    window.__fase2 = false;
+    setTimeout(() => {
+      if(confirm('Etapa 1 concluída (listagem em paisagem).\n\nAgora imprimir/salvar a etapa 2: demais registros, em retrato?')){
+        document.body.classList.remove('print-fase-p1'); document.body.classList.add('print-fase-p2');
+        aplicarOrientacao('p2');
+        window.print();
+      } else limparImpressao();
+    }, 150);
+    return;
+  }
+  limparImpressao();
 });
 
 // Quadro geral: todos os alunos já indicados em risco de retenção em
@@ -3946,8 +3969,8 @@ function rfObsPadrao(t, it){
   const fb = marcacaoFB(t, it.aluno.nome);
   const p = [];
   if(fb.f) p.push('FICA');
-  if(fb.b) p.push('BI-RETIDO (2025)');
-  if(fb.b && oer) p.push('Possível bi-retenção? Antecipar Rec. Final');
+  if(fb.b) p.push('RETIDO 2025');
+  if(fb.b && oer) p.push('BI-RETIDO 2026?');
   if(emRet) p.push('Risco de retenção (2º tri)');
   return p.join(' · ');
 }
@@ -4217,8 +4240,8 @@ async function folhaTurmaHTML(t, semNotas){
       if(!emRet && !oer && !fb.f && !fb.b) return '';
       const neg = (tx, k) => '<div class="fc-obs fc-neg fc-tag ' + (k || '') + '"><b>' + tx + '</b></div>';
       return (fb.f ? neg('FICA', 'fica') : '')
-        + (fb.b ? neg('BI-RETIDO (2025)', 'ret') : '')
-        + (fb.b && oer ? neg('Possível bi-retenção? Antecipar Rec. Final', 'bi') : '')
+        + (fb.b ? neg('RETIDO 2025', 'ret') : '')
+        + (fb.b && oer ? neg('BI-RETIDO 2026?', 'bi') : '')
         + (emRet ? '<div class="fc-obs fc-neg fc-tag risk"><b>Risco de retenção (' + base.trimestre + 'º tri)</b></div>'
             + obsAluno('retencao', it.aluno).map(o => '<div class="fc-obs">' + txt(o) + '</div>').join('') : '');
     };
@@ -4236,7 +4259,7 @@ async function folhaTurmaHTML(t, semNotas){
         + '<td>' + obsSituacao(it) + '</td><td></td></tr>';
     }).join('');
     const crit = 'Sugestão calculada pelas notas do app Análise Trimestral. <b>3º trimestre lançado:</b> Progressão = 60 ou mais na soma dos 3 trimestres em todas as disciplinas; O.E.R. e Recuperação Final (processos concomitantes) = alguma disciplina abaixo de 60. <b>3º trimestre em andamento:</b> precisa de até 24 pontos no 3º em todas as disciplinas = possível progressão; precisa de mais de 24 em alguma = risco de O.E.R. (* nota do 1º ou 2º ainda não lançada). Sugestão: <b>' + c.prog + '</b> em progressão (' + c.poss + ' possível) · <b>' + c.oer + '</b> em O.E.R./Rec. Final (' + c.risco + ' em risco) · <b>' + c.def + '</b> a definir.';
-    return '<section class="fc-page">'
+    return '<section class="fc-page" data-turma="' + escHtml(t) + '" data-prof="' + escHtml(prof || '') + '">'
       + '<div class="fc-parte1">'
       + '<div class="fc-head">' + LOGO_IMG + '<b>ESCOLA MUNICIPAL GERALDO TEIXEIRA DA COSTA</b><br>CONSELHO DE CLASSE FINAL — 3º TRIMESTRE 2026<br><span>Folha de registro do Professor Referência — Progressão, O.E.R. e Recuperação Final</span></div>'
       + '<table class="fc-id"><tr><td><b>Turma:</b> ' + escHtml(t) + '</td><td><b>Professor Referência:</b> ' + (prof ? escHtml(prof) : '________________________') + '</td><td><b>Data:</b> ___/___/______</td></tr>'
@@ -4274,18 +4297,134 @@ async function folhaTurmaHTML(t, semNotas){
 }
 
 // Orientação da página impressa (retrato/paisagem): ajusta o @page e uma classe usada no layout em colunas.
-function aplicarOrientacao(){
+function aplicarOrientacao(fase){
   const sel = document.getElementById('sel-orient');
-  const v = sel ? sel.value : 'mixed';
-  const o = v === 'landscape' ? 'landscape' : 'portrait';
+  const v = sel ? sel.value : 'mixed2';
+  let o = v === 'landscape' ? 'landscape' : 'portrait';
+  if(v === 'mixed2' && fase === 'p1') o = 'landscape';   // etapa 1 do modo misto: listagem em paisagem
   let st = document.getElementById('page-orient');
   if(!st){ st = document.createElement('style'); st.id = 'page-orient'; document.head.appendChild(st); }
-  let css = '@page { size: A4 ' + o + '; margin: ' + (o === 'landscape' ? '8mm 10mm' : '10mm') + '; }';
-  // Misto: documento em retrato, mas a listagem de alunos da Folha do Conselho (parte 1) usa a página nomeada "fc-lista" em paisagem.
+  // Rodapé de margem (Ata / Resumo geral): turma + professor à esquerda, "Página X de Y" à direita
+  let rod = '';
+  if(window.__rodapeMargem){
+    const tx = String(window.__rodapeMargem).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' ');
+    rod = ' @bottom-left { content: "' + tx + '"; font: 8pt Arial, sans-serif; color: #333; }'
+        + ' @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 8pt Arial, sans-serif; color: #333; }';
+  }
+  let css = '@page { size: A4 ' + o + '; margin: ' + (o === 'landscape' ? '8mm 10mm' : '10mm') + ';' + rod + ' }';
+  // "Um único PDF": a listagem usa a página nomeada "fc-lista" (paisagem). Nem todo navegador respeita no diálogo de impressão.
   if(v === 'mixed') css += ' @page fc-lista { size: A4 landscape; margin: 8mm 10mm; }';
   st.textContent = css;
-  document.body.classList.toggle('print-landscape', o === 'landscape');
-  document.body.classList.toggle('print-mixed', v === 'mixed');
+  document.body.classList.toggle('print-landscape', v === 'landscape');
+  document.body.classList.toggle('print-mixed', v === 'mixed' || v === 'mixed2');
+  document.body.classList.toggle('print-mixed1', v === 'mixed');
+}
+
+// ── Paginação da Folha do Conselho: cada página é um contêiner de tamanho fixo (para a numeração "X de Y" ser exata) ──
+const PG_DIM = { L: { w: 277, h: 193 }, P: { w: 190, h: 276 } };   // largura útil da página e altura do contêiner (mm)
+const PG_MM = 96 / 25.4;
+const PG_RESERVA_MM = 8;   // espaço do rodapé
+function pgCssMedicao(){
+  let css = '';
+  document.querySelectorAll('style').forEach(st => { if(st.id !== 'page-orient') css += st.textContent + '\n'; });
+  return css.replace(/@media\s+print/g, '@media all').replace(/@media\s+screen/g, '@media not all');
+}
+function pgMedidor(orient, bodyCls){
+  const fr = document.createElement('iframe');
+  fr.setAttribute('aria-hidden', 'true'); fr.setAttribute('scrolling', 'no');
+  fr.style.cssText = 'position:fixed;left:-20000px;top:0;border:0;visibility:hidden;height:6000px;width:' + PG_DIM[orient].w + 'mm';
+  document.body.appendChild(fr);
+  const d = fr.contentDocument; d.open();
+  d.write('<!DOCTYPE html><html><head><meta charset="utf-8"><style>' + pgCssMedicao() + '</style></head><body class="instr-print-mode ' + bodyCls + '"><div id="instr-print-stage"></div></body></html>');
+  d.close();
+  return { fr, d, stage: d.getElementById('instr-print-stage') };
+}
+function pgPaginarFolha(raw, modo){
+  const tmp = document.createElement('div'); tmp.innerHTML = raw;
+  const sec = tmp.querySelector('section.fc-page');
+  if(!sec || !sec.querySelector('.fc-parte1') || !sec.querySelector('.fc-parte2')) return raw;
+  const turma = sec.dataset.turma || '', prof = sec.dataset.prof || '';
+  const mixed = modo === 'mixed' || modo === 'mixed2';
+  const o1 = modo === 'portrait' ? 'P' : 'L';
+  const o2 = modo === 'landscape' ? 'L' : 'P';
+  const cls = (modo === 'landscape' ? 'print-landscape ' : '') + (mixed ? 'print-mixed ' : '') + (modo === 'mixed' ? 'print-mixed1' : '');
+  const pages = [];
+
+  // Parte 1: listagem de alunos (linhas da tabela distribuídas por página)
+  let m = pgMedidor(o1, cls);
+  try {
+    const cap = (PG_DIM[o1].h - PG_RESERVA_MM) * PG_MM - 12;
+    m.stage.innerHTML = '<section class="fc-page">' + sec.querySelector('.fc-parte1').outerHTML + '</section>';
+    const p1 = m.stage.querySelector('.fc-parte1'), tb = p1.querySelector('table.fc-tab tbody');
+    const rows = [...tb.rows]; rows.forEach(r => r.remove());
+    let primeira = true;
+    const flush = () => pages.push({ parte: 1, o: o1, html: p1.outerHTML });
+    rows.forEach(r => {
+      tb.appendChild(r);
+      if(p1.offsetHeight > cap && tb.rows.length > 1){
+        tb.removeChild(r); flush();
+        if(primeira){ [...p1.children].forEach(ch => { if(!ch.matches('table.fc-tab')) ch.remove(); }); primeira = false; }
+        tb.innerHTML = ''; tb.appendChild(r);
+      }
+    });
+    flush();
+  } finally { m.fr.remove(); }
+
+  // Parte 2: demais registros (títulos e quadros distribuídos por página)
+  m = pgMedidor(o2, cls);
+  try {
+    const cap = (PG_DIM[o2].h - PG_RESERVA_MM) * PG_MM - 12;
+    m.stage.innerHTML = '<section class="fc-page"><div class="fc-parte2"></div></section>';
+    const pg = m.stage.querySelector('.fc-parte2');
+    let grid = null, qtd = 0;
+    const novaGrade = () => { grid = m.d.createElement('div'); grid.className = 'fc-grid'; pg.appendChild(grid); };
+    const colocar = (nodes, viaGrade) => {
+      const els = nodes.map(n => m.d.importNode(n, true));
+      const poe = () => { if(viaGrade){ if(!grid) novaGrade(); els.forEach(e => grid.appendChild(e)); } else els.forEach(e => pg.appendChild(e)); };
+      poe();
+      if(pg.offsetHeight > cap && qtd > 0){
+        els.forEach(e => e.remove()); if(grid && !grid.children.length){ grid.remove(); grid = null; }
+        pages.push({ parte: 2, o: o2, html: pg.outerHTML }); pg.innerHTML = ''; grid = null; qtd = 0;
+        poe();
+      }
+      qtd++;
+    };
+    let lead = [];
+    [...sec.querySelector('.fc-parte2').children].forEach(ch => {
+      if(ch.classList.contains('fc-grid')){
+        grid = null;
+        [...ch.children].forEach((b, i) => { colocar(i === 0 ? lead.concat([b]) : [b], true); if(i === 0) lead = []; });
+        grid = null;
+      } else if(ch.tagName === 'H4' || ch.tagName === 'P'){ lead.push(ch); }
+      else { colocar(lead.concat([ch]), false); lead = []; }
+    });
+    if(lead.length) colocar(lead, false);
+    if(pg.children.length) pages.push({ parte: 2, o: o2, html: pg.outerHTML });
+  } finally { m.fr.remove(); }
+
+  const N = pages.length;
+  const rod = i => '<div class="fc-rodape"><span>Turma ' + escHtml(turma) + ' · Professor Referência: ' + (prof ? escHtml(prof) : 'não informado') + '</span><span>Página ' + (i + 1) + ' de ' + N + '</span></div>';
+  return pages.map((pgn, i) => '<section class="fc-page fc-pg fc-pg-' + pgn.o + '" data-parte="' + pgn.parte + '">' + pgn.html + rod(i) + '</section>').join('');
+}
+async function folhaTurmaPaginada(t, semNotas, modo){
+  const raw = await folhaTurmaHTML(t, semNotas);
+  try { return pgPaginarFolha(raw, modo); }
+  catch(e){ console.warn('Paginação da folha falhou; usando layout contínuo.', e); return raw; }
+}
+
+function limparImpressao(){
+  document.body.classList.remove('instr-print-mode', 'print-fase-p1', 'print-fase-p2');
+  const stage = document.getElementById('instr-print-stage'); if(stage) stage.innerHTML = '';
+  window.__rodapeMargem = ''; window.__fase2 = false;
+  aplicarOrientacao();
+}
+
+// Botão "Imprimir / PDF" da pré-visualização
+function imprimirPreview(){
+  const box = document.getElementById('preview-content');
+  if(box && box.querySelector('section.fc-page')){ imprimirFolhasConselho(); return; }   // a folha usa a paginação própria
+  window.__rodapeMargem = (box && box.dataset.rodape) || '';
+  aplicarOrientacao(); window.print();
 }
 
 async function imprimirFolhasConselho(){
@@ -4293,12 +4432,21 @@ async function imprimirFolhasConselho(){
   const turmas = val === 'geral' ? Object.keys(TURMAS).sort() : [val];
   if(!turmas.length){ showToast('⚠️ Nenhuma turma disponível.'); return; }
   showToast('⏳ Preparando as folhas…');
+  const modo = (document.getElementById('sel-orient') || {}).value || 'mixed2';
   let semNotas = [], html = '';
-  for(const t of turmas) html += await folhaTurmaHTML(t, semNotas);
+  for(const t of turmas) html += await folhaTurmaPaginada(t, semNotas, modo);
+  window.__rodapeMargem = '';
   document.getElementById('instr-print-stage').innerHTML = html;
   document.body.classList.add('instr-print-mode');
-  aplicarOrientacao();
   if(semNotas.length) showToast('⚠️ Sem notas encontradas para: ' + semNotas.join(', ') + '. A folha sai sem sugestão.');
+  if(modo === 'mixed2'){
+    window.__fase2 = true;
+    document.body.classList.add('print-fase-p1'); document.body.classList.remove('print-fase-p2');
+    aplicarOrientacao('p1');
+    showToast('🖨️ Etapa 1 de 2: listagem de alunos (paisagem).');
+  } else {
+    aplicarOrientacao();
+  }
   window.print();
 }
 
