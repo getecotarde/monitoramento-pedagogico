@@ -4447,8 +4447,8 @@ async function imprimirFolhasConselho(){
   try {
     for(let k = 0; k < turmas.length; k++){
       const t = turmas[k];
-      // Cada turma sai em um PDF próprio. Com mais de uma turma, o navegador abre o diálogo de impressão/salvar uma vez por turma.
-      if(k > 0 && !confirm('Salvar o PDF da próxima turma: ' + t + ' (' + (k + 1) + ' de ' + turmas.length + ')?\n\nOK = continuar · Cancelar = parar aqui.')) break;
+      // Cada turma sai em um PDF próprio, em sequência e sem perguntas entre elas (o navegador só abre o "Salvar como PDF" de cada uma).
+      if(turmas.length > 1) showToast('🖨️ Turma ' + t + ' (' + (k + 1) + ' de ' + turmas.length + ')…');
       const html = await folhaTurmaPaginada(t, semNotas, modo);
       const prof = (window.__profTurma || {})[t] || '';
       window.__rodapeMargem = '';
@@ -4461,9 +4461,15 @@ async function imprimirFolhasConselho(){
         aplicarOrientacao(f || undefined);
         document.title = nomeArquivoConselho(t, prof, f === 'p1' ? 'listagem' : f === 'p2' ? 'demais-registros' : '');
         if(f === 'p1') showToast('🖨️ ' + t + ' — etapa 1 de 2: listagem (paisagem).');
-        if(f === 'p2' && !confirm('Etapa 1 concluída (listagem em paisagem).\n\nAgora salvar a etapa 2 de ' + t + ': demais registros, em retrato?')) break;
         await new Promise(r => setTimeout(r, 250));
-        window.print();
+        // espera o diálogo de impressão/salvar terminar antes de passar para o próximo arquivo
+        await new Promise(res => {
+          let feito = false;
+          const fim = () => { if(feito) return; feito = true; window.removeEventListener('afterprint', fim); res(); };
+          window.addEventListener('afterprint', fim);
+          setTimeout(fim, 600000);
+          window.print();
+        });
         await new Promise(r => setTimeout(r, 300));
       }
     }
