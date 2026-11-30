@@ -1880,6 +1880,9 @@ const GRADE_BY_T_DIGIT = { '1':'7º', '2':'8º', '3':'6º' };
 function shortTurmaLabel(name){
   if(!name) return name;
   const code = name.split(' - ')[0].trim();
+  // Anos iniciais (código FRCPA...): FRCPA2MA = 5ºA, FRCPA2TB = 5ºB, FRCPA2TC = 5ºC. Vem ANTES da regra dos anos finais (2T = 8º).
+  const m5 = code.match(/^FRCPA\d[A-Za-z]([A-Za-z])$/i);
+  if(m5) return '5º' + m5[1].toUpperCase();
   const m = code.match(/([1-3])T([A-Za-z])$/i);
   if(m){
     const grade = GRADE_BY_T_DIGIT[m[1]];
@@ -2226,6 +2229,7 @@ function turmaApprovalPct(cd){
 function turmaGradeNumber(name){
   if(!name) return null;
   const code = name.split(' - ')[0].trim();
+  if(/^FRCPA\d[A-Za-z][A-Za-z]$/i.test(code)) return 5;
   const m = code.match(/([1-3])T([A-Za-z])$/i);
   if(!m) return null;
   return m[1]==='1' ? 7 : m[1]==='2' ? 8 : m[1]==='3' ? 6 : null;
@@ -4220,7 +4224,7 @@ function enTurmas(o){
   return [...L(6).map(l=>'6º'+l),...[...new Set([...L(6),...L(7)])].sort().map(l=>'7º'+l),'8º manhã'];
 }
 function enExp(cls,s){const p=enParse(shortTurmaLabel(cls));return p?((s==='R'||s==='F')?p.g:p.g+1):null;}
-function enAuto(o,cls,s){const p=enParse(shortTurmaLabel(cls)),g=enExp(cls,s);if(!p||!g)return '';const T=enTurmas(o),c=g+'º'+p.l;if(T.includes(c))return c;const gg=T.filter(x=>(enParse(x)||{}).g===g);return gg.length===1?gg[0]:'';}
+function enAuto(o,cls,s){const p=enParse(shortTurmaLabel(cls)),g=enExp(cls,s);if(!p||!g)return '';if(p.g===5&&g===6)return '';const T=enTurmas(o),c=g+'º'+p.l;if(T.includes(c))return c;const gg=T.filter(x=>(enParse(x)||{}).g===g);return gg.length===1?gg[0]:'';}
 function enNames(){return Object.keys(currentClasses).filter(n=>!enConcl(n)).sort(ordemTurmas);}
 function enSelNames(){const n=enNames();return enState.touched?n.filter(x=>enState.sel.has(x)):n;}
 // Progressão direta (única marcação automática): 60 pontos ou mais no ano em TODAS as disciplinas (3 trimestres lançados). Quem está no FICA fica em aberto.
