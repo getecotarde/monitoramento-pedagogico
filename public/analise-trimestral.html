@@ -194,6 +194,9 @@ body{
 .risk-legend{font-size:12px; color:var(--warn); font-weight:600; margin:6px 0 10px;}
 .risk-subj-row .risk-subj-val{font-family:'JetBrains Mono',monospace; font-weight:700; font-size:12px; color:var(--danger); white-space:normal; overflow-wrap:anywhere; margin-left:0;}
 .risk-empty{color:var(--ink-soft); font-size:12.5px; padding:6px 0;}
+.risk-subtitle{font-size:13px; font-weight:700; margin:14px 0 6px; color:var(--ink);}
+.risk-card.oer{border-left:5px solid #000;}
+.risk-card.oer .risk-count{color:#000;}
 .detail-panel{
   margin-top:20px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px 22px;
 }
@@ -433,6 +436,8 @@ body{
   .oer-card td.need small{ display:block; font-weight:600; font-size:9.5px; margin-top:1px; line-height:1.15; }
   .oer-card td.need.n2 small, .oer-card td.need.n3 small{ font-weight:900; text-transform:uppercase; }
   .oer-card-note{ margin:6px 0 4px; font-size:11.5px; }
+  .oer-card-sec{ margin:7px 0 2px; font-size:11.5px; font-weight:800; text-transform:uppercase; letter-spacing:.02em; }
+  .print-sec-t{ margin:8px 0 3px; font-size:calc(12.5px * var(--sf,1)); font-weight:800; }
   .oer-card-note b{ font-weight:900; }
   .oer-card-alert{ margin:6px 0; padding:4px 8px; border:1.5px solid #000; font-size:12px; line-height:1.3; break-inside:avoid; background:#fff; }
   .oer-card-alert.n2{ border-width:2.5px; }
@@ -617,6 +622,7 @@ body{
 .fm .rp-field{margin:4px 0 0;}
 .fm .rp-msg{border-radius:10px;}
 .fm .rp-note{border-top:1px dotted #777;}
+.fm .fm-sub{font-size:7.5pt; margin:2px 0 2px;}
 .fm .rp-foot{border:0; border-radius:10px; background:#f3f3f3; padding:4px 11px;}
 .fm .rp-sign span{border-bottom:1px solid #333;}
 /* modelo família e aluno (gráficos) */
@@ -767,6 +773,8 @@ body{
 .qd-table tr.fbr td.nm{ font-weight:800; }
 .rp-page.mf9 .qd-table td.qd-fb{ font-size:calc(9pt * var(--sf,1)); }
 .qd-table td.x{ font-weight:900; font-size:11pt; background:#e4e4e4; }
+.qd-table td.x.o{ background:#111; color:#fff; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.qd-how .qd-om{ display:inline-block; min-width:1.3em; text-align:center; background:#111; color:#fff; border:1px solid #000; font-weight:900; padding:0 3px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 .qd-table td.nm{ font-weight:600; }
 .qd-table tr.ad td, .qd-table tr.rf td{ background:#f1f1f1; }
 .qd-table tr.ad td.x, .qd-table tr.rf td.x{ background:#d2d2d2; }
@@ -879,7 +887,7 @@ body{
     <div class="nav-row">
       <div class="overview-btn" id="overviewBtn">📋 Visão geral — todas as turmas</div>
       <div class="overview-btn dash" id="dashboardBtn">📊 Dashboard - Notas Individuais</div>
-      <div class="overview-btn oer" id="oerBtn">🎯 O.E.R — risco de recuperação</div>
+      <div class="overview-btn oer" id="oerBtn">🎯 O.E.R — resultado e risco de recuperação</div>
       <div class="overview-btn fica" id="ficaBiBtn">🏷️ FICA / Bi-retidos</div>
       <div class="overview-btn en" id="enturmBtn">🧭 Enturmação 2027</div>
       <div class="overview-btn rep" id="repBtn">📑 Relatórios</div>
@@ -924,44 +932,64 @@ const TRI_MAX  = [30, 30, 40];
 const TRI_PASS = [18, 18, 24];
 const CUM_MAX  = [30, 60, 100]; // acumulado após 1, 2 ou 3 trimestres lançados
 const CUM_PASS = [18, 36, 60];  // 60% do acumulado
-// Risco de O.E.R (Oportunidade Especial de Recuperação): por disciplina. Se o 1º e o 2º
-// estão lançados, vale a somatória completa. Se falta a nota de UM dos dois, a soma considera
-// só a nota existente e o aluno entra COM ASTERISCO (parcial=true), pois a nota ausente, somada
-// à presente, pode afastar o risco. Sem nenhuma das duas notas, não há o que avaliar. Para fechar o ano o aluno precisa de 60
-// pontos; se a somatória do 1º+2º (cada trimestre já com a recuperação) deixa uma demanda
-// SUPERIOR a 24 pontos (a média do 3º, que vale 40) no 3º trimestre, ele entra no risco
-// — ou seja, somatória do 1º+2º abaixo de 36.
+// O.E.R (Oportunidade Especial de Recuperação = recuperação final), por disciplina. O estado depende de o 3º trimestre
+// já ter sido lançado:
+//  • 3º trimestre SEM nota  → estado 'risco' (ainda não há resultado). Se a somatória do 1º+2º (cada trimestre já com a
+//    recuperação) deixa uma demanda SUPERIOR a 24 pontos no 3º (que vale 40), o aluno está EM RISCO de O.E.R
+//    (somatória do 1º+2º abaixo de 36). Se falta a nota de UM dos dois (1º/2º), a soma considera só a existente e o aluno
+//    entra COM ASTERISCO (parcial=true), pois a nota ausente pode afastar o risco.
+//  • 3º trimestre JÁ lançado → estado 'oer' (resultado definido, não é mais "risco"): soma 1º+2º+3º abaixo de 60 → o aluno
+//    FICOU EM O.E.R (recuperação final) naquela disciplina. Soma ≥ 60 → fechou o ano: sai de qualquer lista de risco/O.E.R.
+// Sem nenhuma das notas do 1º e do 2º, não há o que avaliar.
 const OER_TOTAL  = 60;
 const OER_LIMITE = 24;
-const OER_ELEVADO = 28;   // acima disso: risco elevadíssimo de Recuperação Final
-const OER_MAX_3TRI = 40;  // acima disso: nem o máximo do 3º trimestre cobre a demanda
+const OER_ELEVADO = 28;   // acima disso: risco elevadíssimo de Recuperação Final (só vale para estado 'risco')
+const OER_MAX_3TRI = 40;  // acima disso: nem o máximo do 3º trimestre cobre a demanda (só vale para estado 'risco')
 function oerNivel(precisa){ return precisa > OER_MAX_3TRI ? 3 : (precisa > OER_ELEVADO ? 2 : 1); }
 function oerInfo(calc){
-  const t1 = calc.tris[0], t2 = calc.tris[1];
+  const t1 = calc.tris[0], t2 = calc.tris[1], t3 = calc.tris[2];
   if(!t1.filled && !t2.filled) return null;
   const parcial = !(t1.filled && t2.filled);
   const faltaTri = !t1.filled ? 1 : (!t2.filled ? 2 : null);
-  const soma = (t1.filled ? t1.total : 0) + (t2.filled ? t2.total : 0);
-  const somaMax = (t1.filled ? t1.max : 0) + (t2.filled ? t2.max : 0);
-  const precisa = OER_TOTAL - soma;
+  const soma12 = (t1.filled ? t1.total : 0) + (t2.filled ? t2.total : 0);
+  const max12 = (t1.filled ? t1.max : 0) + (t2.filled ? t2.max : 0);
+  const base = { t1: t1.filled ? t1.total : null, t2: t2.filled ? t2.total : null, parcial, faltaTri };
+  if(t3.filled){
+    // 3º trimestre lançado: o resultado já existe. Nota total do 3º = a maior entre a nota e a recuperação (trimestreCalc).
+    const soma = soma12 + t3.total, somaMax = max12 + t3.max, faltam = OER_TOTAL - soma;
+    if(faltam <= 0) return null;                       // fechou o ano com 60+
+    return { ...base, estado:'oer', t3: t3.total, soma, somaMax, faltam, falta: faltam, precisa: null, ta: soma, taMax: somaMax, pct: pct(soma, somaMax) };
+  }
+  const soma = soma12, precisa = OER_TOTAL - soma;
   if(precisa <= OER_LIMITE) return null;
-  return { t1: t1.filled ? t1.total : null, t2: t2.filled ? t2.total : null, soma, precisa, falta: precisa, ta: soma, taMax: somaMax, pct: pct(soma, somaMax), parcial, faltaTri };
+  return { ...base, estado:'risco', t3: null, soma, precisa, falta: precisa, faltam: null, ta: soma, taMax: max12, pct: pct(soma, max12) };
 }
+const oerRisco = calc => { const o = oerInfo(calc); return (o && o.estado==='risco') ? o : null; };   // 3º sem nota: em risco
+const oerFinal = calc => { const o = oerInfo(calc); return (o && o.estado==='oer')   ? o : null; };   // 3º lançado: em O.E.R
+// A turma já tem 3º trimestre lançado em alguma disciplina (a partir daí passa a existir resultado de O.E.R)?
+function tri3Lancado(cd){ return cd.students.some(st=> cd.subjects.some((nm,i)=> !isLiteratura(nm) && !isEmpty(st.subjects[i].n3))); }
 // Apoio à sinalização de nota ausente (asterisco + observação) na tela e nas impressões.
 const oerV   = v => (v===null||v===undefined) ? '—' : v;
 const oerAst = s => s.parcial ? '*' : '';
 const oerTemParcial = list => list.some(x => x.parcial);
-const OER_ASTERISCO_TXT = '* Falta lançar a nota do 1º ou do 2º trimestre: a soma considera só a nota existente. Quando a nota ausente for lançada, o aluno pode deixar de estar em risco de O.E.R.';
+const OER_ASTERISCO_TXT = '* Falta lançar a nota do 1º ou do 2º trimestre: a soma considera só a nota existente. Quando a nota ausente for lançada, o aluno pode deixar de estar em O.E.R ou em risco de O.E.R.';
+const OER_DEF_TXT = '<b>O.E.R</b> = 3º trimestre já lançado e soma do 1º+2º+3º abaixo de 60 pontos (recuperação final). <b>Risco de O.E.R</b> = 3º trimestre ainda sem nota: o aluno precisaria de mais de 24 pontos no 3º (soma do 1º+2º abaixo de 36).';
 function oerRowNote(s){
-  return s.parcial ? `<span class="risk-ast-note">* sem nota no ${s.faltaTri}º trim. — o risco pode deixar de existir quando for lançada</span>` : '';
+  if(!s.parcial) return '';
+  return s.estado==='oer'
+    ? `<span class="risk-ast-note">* sem nota no ${s.faltaTri}º trim. — a O.E.R pode deixar de existir quando for lançada</span>`
+    : `<span class="risk-ast-note">* sem nota no ${s.faltaTri}º trim. — o risco pode deixar de existir quando for lançada</span>`;
 }
-// Selo visível "sem nota no Xº trim." para disciplinas em risco que têm 1º ou 2º trimestre sem nota.
+// Selo visível "sem nota no Xº trim." para disciplinas em O.E.R/risco que têm 1º ou 2º trimestre sem nota.
 function oerBadge(s){
-  return (s && s.parcial) ? `<span class="oer-semnota" title="Falta lançar a nota do ${s.faltaTri}º trimestre; o risco pode deixar de existir quando ela for lançada">⚠ sem nota no ${s.faltaTri}º trim.</span>` : '';
+  if(!(s && s.parcial)) return '';
+  const o = s.estado==='oer' ? 'a O.E.R' : 'o risco';
+  return `<span class="oer-semnota" title="Falta lançar a nota do ${s.faltaTri}º trimestre; ${o} pode deixar de existir quando ela for lançada">⚠ sem nota no ${s.faltaTri}º trim.</span>`;
 }
 function oerLegendHtml(list, extra){
   return oerTemParcial(list) ? `<div class="oer-legend">${OER_ASTERISCO_TXT}${extra||''}</div>` : '';
 }
+// st = {subjects:[...]} com disciplinas em RISCO (estado 'risco')
 function oerAlertasNivel(st){
   const lista = arr => arr.map(x=>x.name+' ('+x.precisa+' pts)').join('; ');
   const n2 = st.subjects.filter(x=>oerNivel(x.precisa)===2);
@@ -971,10 +999,11 @@ function oerAlertasNivel(st){
   if(n3.length) h += `<div class="oer-card-alert n3"><b>${lista(n3)}:</b> a demanda é <b>maior que 40 pontos</b>, o valor máximo do 3º trimestre. É muito importante <b>dar continuidade aos estudos</b>. Haverá <b>atividades paralelas aos estudos</b> para que haja possibilidade de recuperação.</div>`;
   return h;
 }
+// st = {subjects:[...]} com todas as disciplinas do card (O.E.R + risco)
 function oerCardObs(st){
   const p = st.subjects.filter(x=>x.parcial);
   if(!p.length) return '';
-  return `<div class="oer-card-note">* ${p.map(x=>`${x.name} (sem nota no ${x.faltaTri}º trim.)`).join('; ')}. A soma considera só a nota lançada; quando a nota ausente for lançada, o risco de O.E.R pode deixar de existir.</div>`;
+  return `<div class="oer-card-note">* ${p.map(x=>`${x.name} (sem nota no ${x.faltaTri}º trim.)`).join('; ')}. A soma considera só a nota lançada; quando a nota ausente for lançada, a situação (O.E.R ou risco de O.E.R) pode mudar.</div>`;
 }
 const DIRECT='direct', RECOVERED='recovered', NOTREC='notrec', NA='na';
 
@@ -1326,9 +1355,10 @@ function computeStats(classData, tri){
   return {stats, destaques70, destaquesPort, destaquesMat, atencao};
 }
 
-// Alunos com risco de O.E.R: para CADA disciplina com 1º e 2º trimestres lançados em que
+// Alunos EM RISCO de O.E.R (3º trimestre AINDA SEM NOTA): para CADA disciplina em que
 // 60 - (1º+2º) > 24, monta um card individual do aluno listando a(s) disciplina(s) em
-// risco, a somatória do 1º+2º e quantos pontos ele precisa no 3º trimestre.
+// risco, a somatória do 1º+2º e quantos pontos ele precisa no 3º trimestre. Quando o 3º trimestre já foi
+// lançado não existe mais "risco": o resultado é definido (ver computeOerConfirmada / computeOerSituacao).
 // Diferente de "atencao" (que só sinaliza quem está mal em 2+ disciplinas),
 // aqui entra qualquer aluno com pelo menos 1 disciplina em risco de O.E.R.
 function computeRetentionRisk(classData){
@@ -1338,7 +1368,7 @@ function computeRetentionRisk(classData){
     subjects.forEach((subjName,idx)=>{
       if(isLiteratura(subjName)) return;
       const calc = subjectCalc(st.subjects[idx]);
-      const oer = oerInfo(calc);
+      const oer = oerRisco(calc);
       if(oer){
         lowSubjects.push({ name: subjName, ...oer });
       }
@@ -1349,45 +1379,84 @@ function computeRetentionRisk(classData){
   return risk;
 }
 
-function riskCards(list){
-  if(!list.length){
-    return `<div class="risk-empty">Nenhum aluno com risco de O.E.R (somatória do 1º+2º trimestres abaixo de 36, precisando de mais de 24 pontos no 3º) em alguma disciplina.</div>`;
+// Alunos EM O.E.R (3º trimestre já lançado e soma do 1º+2º+3º abaixo de 60): resultado definido, por disciplina.
+function computeOerConfirmada(classData){
+  const {subjects, students} = classData;
+  return students.map(st=>{
+    const lowSubjects = [];
+    subjects.forEach((subjName,idx)=>{
+      if(isLiteratura(subjName)) return;
+      const o = oerFinal(subjectCalc(st.subjects[idx]));
+      if(o) lowSubjects.push({ name: subjName, ...o });
+    });
+    return {name: st.name, subjects: lowSubjects, parcial: lowSubjects.some(x=>x.parcial)};
+  }).filter(st=> st.subjects.length>0)
+    .sort((a,b)=> b.subjects.length - a.subjects.length || a.name.localeCompare(b.name));
+}
+// Situação completa por aluno: disciplinas em O.E.R (3º lançado) e disciplinas em risco (3º sem nota).
+// Um mesmo aluno pode ter as duas coisas, em disciplinas diferentes.
+function computeOerSituacao(classData){
+  const {subjects, students} = classData;
+  return students.map(st=>{
+    const risco = [], oer = [];
+    subjects.forEach((subjName,idx)=>{
+      if(isLiteratura(subjName)) return;
+      const o = oerInfo(subjectCalc(st.subjects[idx]));
+      if(!o) return;
+      (o.estado==='oer' ? oer : risco).push({ name: subjName, ...o });
+    });
+    return {name: st.name, risco, oer, parcial: risco.concat(oer).some(x=>x.parcial)};
+  }).filter(s=> s.risco.length || s.oer.length)
+    .sort((a,b)=> b.oer.length - a.oer.length || b.risco.length - a.risco.length || a.name.localeCompare(b.name));
+}
+function qdSitMap(cd){ const m = {}; computeOerSituacao(cd).forEach(s=>{ m[s.name] = s; }); return m; }
+
+// Cards na tela (aba O.E.R). modo 'oer' = alunos em O.E.R (3º lançado); 'risco' = alunos em risco (3º sem nota).
+// list = resultado de computeOerSituacao.
+function riskCards(list, modo){
+  modo = modo || 'risco';
+  const isOer = modo==='oer';
+  const lst = list.filter(st => (isOer ? st.oer : st.risco).length);
+  if(!lst.length){
+    return isOer
+      ? `<div class="risk-empty">Nenhum aluno em O.E.R (3º trimestre lançado e soma do 1º+2º+3º abaixo de 60) em alguma disciplina.</div>`
+      : `<div class="risk-empty">Nenhum aluno com risco de O.E.R (3º trimestre ainda sem nota, somatória do 1º+2º abaixo de 36, precisando de mais de 24 pontos no 3º) em alguma disciplina.</div>`;
   }
-  return list.map(st=>{
-    const rows = st.subjects.map(s=>
-      `<div class="risk-subj-row"><span class="risk-subj-name">${s.name}</span><span class="risk-subj-val">1º+2º: ${s.soma}${oerAst(s)}/60 · precisa de ${s.precisa}${oerAst(s)} pt${s.precisa===1?'':'s'} no 3º</span>${oerNivel(s.precisa)===3 ? '<span class="risk-lvl n3">Acima de 40 pts — atividades paralelas</span>' : oerNivel(s.precisa)===2 ? '<span class="risk-lvl">Risco elevadíssimo (&gt; 28 pts)</span>' : ''}${oerRowNote(s)}</div>`
+  return lst.map(st=>{
+    const subs = isOer ? st.oer : st.risco;
+    const rows = subs.map(s => isOer
+      ? `<div class="risk-subj-row"><span class="risk-subj-name">${s.name}</span><span class="risk-subj-val">1º+2º+3º: ${s.soma}${oerAst(s)}/100 · faltaram ${s.faltam}${oerAst(s)} pt${s.faltam===1?'':'s'} para 60</span><span class="risk-lvl n3">Em O.E.R</span>${oerRowNote(s)}</div>`
+      : `<div class="risk-subj-row"><span class="risk-subj-name">${s.name}</span><span class="risk-subj-val">1º+2º: ${s.soma}${oerAst(s)}/60 · precisa de ${s.precisa}${oerAst(s)} pt${s.precisa===1?'':'s'} no 3º</span>${oerNivel(s.precisa)===3 ? '<span class="risk-lvl n3">Acima de 40 pts — atividades paralelas</span>' : oerNivel(s.precisa)===2 ? '<span class="risk-lvl">Risco elevadíssimo (&gt; 28 pts)</span>' : ''}${oerRowNote(s)}</div>`
     ).join('');
-    return `<div class="risk-card">
+    return `<div class="risk-card${isOer?' oer':''}">
       <h4>${st.name}</h4>
-      <div class="risk-count">${st.subjects.length} disciplina${st.subjects.length>1?'s':''} em risco de O.E.R</div>
+      <div class="risk-count">${subs.length} disciplina${subs.length>1?'s':''} ${isOer ? 'em O.E.R' : 'em risco de O.E.R'}</div>
       ${rows}
     </div>`;
   }).join('');
 }
 
-// Mesma base de "risco de O.E.R", mas organizada por DISCIPLINA em vez de por
-// aluno — pensada para impressão e entrega individual a cada professor(a), já
-// que cada um só precisa ver os alunos da sua própria disciplina.
+// Mesma base, mas organizada por DISCIPLINA em vez de por aluno — pensada para impressão e entrega individual a
+// cada professor(a), já que cada um só precisa ver os alunos da sua própria disciplina.
+// students = em RISCO (3º sem nota); oerStudents = em O.E.R (3º lançado, soma < 60).
 function computeRetentionRiskBySubject(classData){
   const {subjects, students} = classData;
   const bySubject = [];
   subjects.forEach((subjName, idx)=>{
     if(isLiteratura(subjName)) return;
-    const atRisk = students.map(st=>{
-      const calc = subjectCalc(st.subjects[idx]);
-      const oer = oerInfo(calc);
-      if(oer){
-        return { name: st.name, ...oer };
-      }
-      return null;
-    }).filter(Boolean).sort((a,b)=> b.falta - a.falta || a.name.localeCompare(b.name));
-    if(atRisk.length) bySubject.push({subject: subjName, students: atRisk});
+    const atRisk = [], emOer = [];
+    students.forEach(st=>{
+      const o = oerInfo(subjectCalc(st.subjects[idx]));
+      if(!o) return;
+      (o.estado==='oer' ? emOer : atRisk).push({ name: st.name, ...o });
+    });
+    atRisk.sort((a,b)=> b.falta - a.falta || a.name.localeCompare(b.name));
+    emOer.sort((a,b)=> b.faltam - a.faltam || a.name.localeCompare(b.name));
+    if(atRisk.length || emOer.length) bySubject.push({subject: subjName, students: atRisk, oerStudents: emOer});
   });
   return bySubject;
 }
 
-// Monta e imprime, uma folha por disciplina, a lista de alunos em risco daquela
-// disciplina — pronta para ser destacada e entregue ao professor(a) responsável.
 // ---------- Leitura (PIP Leitura) e indicações da Ata do Conselho, lidas do Supabase ----------
 // Categorias da Ata (mesmos campos usados pelo Monitoramento) com rótulo curto para a listagem.
 const RC_ATA_CATS = [
@@ -1500,12 +1569,31 @@ function riskBySubjectHtml(className, rc, subjOk){
   if(bySubject.length===0){
     html = `<div class="print-page">
       <div class="print-page-hdr"><div><h1>${className}</h1><div class="print-page-sub">${(cfg.escola||'')} · ${effectiveMesAno(cd)}</div></div></div>
-      <p>Nenhum aluno com risco de O.E.R (somatória do 1º+2º trimestres abaixo de 36, precisando de mais de 24 pontos no 3º) em nenhuma disciplina${subjOk?' selecionada':''}.</p>
+      <p>Nenhum aluno em O.E.R nem em risco de O.E.R em nenhuma disciplina${subjOk?' selecionada':''}, com as notas lançadas até o momento.</p>
     </div>`;
   } else {
     const infoCache = new Map();
     const infoDe = nome => { if(!infoCache.has(nome)) infoCache.set(nome, rcInfoAluno(rc, className, nome)); return infoCache.get(nome); };
-    html = bySubject.map(sec => `
+    html = bySubject.map(sec => {
+      const tabOer = sec.oerStudents.length ? `
+        <div class="print-sec-t">Em O.E.R — 3º trimestre já lançado, soma do 1º+2º+3º abaixo de 60 (${sec.oerStudents.length})</div>
+        <table class="print-subj-table ext">
+          <colgroup><col style="width:20%"><col style="width:5%"><col style="width:5%"><col style="width:5%"><col style="width:8%"><col style="width:8%"><col style="width:11%"><col style="width:25%"><col style="width:13%"></colgroup>
+          <thead><tr><th>Aluno</th><th>1º Trim.</th><th>2º Trim.</th><th>3º Trim.</th><th>Soma (máx. 100)</th><th>Faltaram p/ 60</th><th>Leitura (prioridade)</th><th>Indicações em ata do conselho</th><th>Obs.</th></tr></thead>
+          <tbody>
+            ${sec.oerStudents.map(s=>{ const inf = infoDe(s.name); return `<tr><td>${s.name}</td><td>${oerV(s.t1)}</td><td>${oerV(s.t2)}</td><td>${s.t3}</td><td>${s.soma}${oerAst(s)}</td><td><b>${s.faltam}${oerAst(s)}</b></td>${rcCelulaLeitura(inf, rc)}${rcCelulaAta(inf)}<td>${s.parcial ? '* sem nota no '+s.faltaTri+'º trim.' : ''}</td></tr>`; }).join('')}
+          </tbody>
+        </table>` : '';
+      const tabRisco = sec.students.length ? `
+        <div class="print-sec-t">Em risco de O.E.R — 3º trimestre ainda sem nota (${sec.students.length})</div>
+        <table class="print-subj-table ext">
+          <colgroup><col style="width:21%"><col style="width:6%"><col style="width:6%"><col style="width:8%"><col style="width:8%"><col style="width:11%"><col style="width:27%"><col style="width:13%"></colgroup>
+          <thead><tr><th>Aluno</th><th>1º Trim.</th><th>2º Trim.</th><th>Soma 1º+2º (máx. 60)</th><th>Precisa no 3º (máx. 40)</th><th>Leitura (prioridade)</th><th>Indicações em ata do conselho</th><th>Obs.</th></tr></thead>
+          <tbody>
+            ${sec.students.map(s=>{ const inf = infoDe(s.name); return `<tr><td>${s.name}</td><td>${oerV(s.t1)}</td><td>${oerV(s.t2)}</td><td>${s.soma}${oerAst(s)}</td><td>${s.precisa}${oerAst(s)}</td>${rcCelulaLeitura(inf, rc)}${rcCelulaAta(inf)}<td>${s.parcial ? '* sem nota no '+s.faltaTri+'º trim.' : ''}</td></tr>`; }).join('')}
+          </tbody>
+        </table>` : '';
+      return `
       <div class="print-page">
         <div class="print-page-hdr">
           <div>
@@ -1514,15 +1602,10 @@ function riskBySubjectHtml(className, rc, subjOk){
           </div>
           <div class="print-page-teacher">Professor(a): ______________________________</div>
         </div>
-        <table class="print-subj-table ext">
-          <colgroup><col style="width:21%"><col style="width:6%"><col style="width:6%"><col style="width:8%"><col style="width:8%"><col style="width:11%"><col style="width:27%"><col style="width:13%"></colgroup>
-          <thead><tr><th>Aluno</th><th>1º Trim.</th><th>2º Trim.</th><th>Soma 1º+2º (máx. 60)</th><th>Precisa no 3º (máx. 40)</th><th>Leitura (prioridade)</th><th>Indicações em ata do conselho</th><th>Obs.</th></tr></thead>
-          <tbody>
-            ${sec.students.map(s=>{ const inf = infoDe(s.name); return `<tr><td>${s.name}</td><td>${oerV(s.t1)}</td><td>${oerV(s.t2)}</td><td>${s.soma}${oerAst(s)}</td><td>${s.precisa}${oerAst(s)}</td>${rcCelulaLeitura(inf, rc)}${rcCelulaAta(inf)}<td>${s.parcial ? '* sem nota no '+s.faltaTri+'º trim.' : ''}</td></tr>`; }).join('')}
-          </tbody>
-        </table>${oerLegendHtml(sec.students)}
-        <div class="print-subj-leg">Leitura (PIP Leitura) = prioridade de intervenção: Alta (maior necessidade), Méd. (= média) e Baixa (menor necessidade); não mede a qualidade da leitura. N.A. = não avaliado. Indicações: Atas do Conselho de Classe, com o(s) trimestre(s) entre parênteses.</div>
-      </div>`).join('');
+        ${tabOer}${tabRisco}${oerLegendHtml(sec.oerStudents.concat(sec.students))}
+        <div class="print-subj-leg">${OER_DEF_TXT} Leitura (PIP Leitura) = prioridade de intervenção: Alta (maior necessidade), Méd. (= média) e Baixa (menor necessidade); não mede a qualidade da leitura. N.A. = não avaliado. Indicações: Atas do Conselho de Classe, com o(s) trimestre(s) entre parênteses.</div>
+      </div>`;
+    }).join('');
   }
   return html;
 }
@@ -1687,31 +1770,45 @@ function printOerCards(names){
   if(!names.length){ alert('Selecione ao menos uma turma.'); return; }
   const cards = names.flatMap(className=>{
   const m = oerPrintMeta(className);
-  const risk = computeRetentionRisk(m.cd).slice().sort((a,b)=> a.name.localeCompare(b.name));
-  return risk.map(st=>{
-    const rows = st.subjects.map(s=>
+  const sit = computeOerSituacao(m.cd).slice().sort((a,b)=> a.name.localeCompare(b.name));
+  return sit.map(st=>{
+    const ambos = st.oer.length>0 && st.risco.length>0;
+    const rowsOer = st.oer.map(s=>
+      `<tr><td class="l">${s.name}${s.parcial ? '<br>'+oerBadge(s) : ''}</td><td>${oerV(s.t1)}</td><td>${oerV(s.t2)}</td><td>${s.t3}</td><td>${s.soma}${oerAst(s)}</td><td class="need n2">${s.faltam}${oerAst(s)}<small>pt${s.faltam===1?'':'s'} abaixo de 60</small></td></tr>`
+    ).join('');
+    const rowsRisco = st.risco.map(s=>
       `<tr><td class="l">${s.name}${s.parcial ? '<br>'+oerBadge(s) : ''}</td><td>${oerV(s.t1)}</td><td>${oerV(s.t2)}</td><td>${s.soma}${oerAst(s)}</td><td class="need n${oerNivel(s.precisa)}">${s.precisa}${oerAst(s)}<small>${oerNivel(s.precisa)===3 ? 'acima de 40 pts' : oerNivel(s.precisa)===2 ? 'risco elevadíssimo' : (s.precisa-OER_LIMITE)+' pt'+((s.precisa-OER_LIMITE)===1?'':'s')+' acima da média'}</small></td></tr>`
     ).join('');
-    const dens = st.subjects.length>=8 ? ' d xd' : (st.subjects.length>=6 ? ' d' : '');
+    const tabOer = st.oer.length ? `${ambos?'<div class="oer-card-sec">Disciplinas em O.E.R (3º trimestre já lançado)</div>':''}<table>
+        <colgroup><col style="width:28%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:16%"><col style="width:23%"></colgroup>
+        <thead><tr><th class="l">Disciplina</th><th>1º Trim.</th><th>2º Trim.</th><th>3º Trim.</th><th>Soma (máx. 100)</th><th class="need-h">FALTARAM PARA 60<small>mínimo do ano = 60</small></th></tr></thead>
+        <tbody>${rowsOer}</tbody></table>` : '';
+    const tabRisco = st.risco.length ? `${ambos?'<div class="oer-card-sec">Disciplinas em risco de O.E.R (3º trimestre ainda sem nota)</div>':''}<table>
+        <colgroup><col style="width:30%"><col style="width:13%"><col style="width:13%"><col style="width:16%"><col style="width:28%"></colgroup>
+        <thead><tr><th class="l">Disciplina</th><th>1º Trim.</th><th>2º Trim.</th><th>Soma (máx. 60)</th><th class="need-h">PRECISA NO 3º TRIM.<small>média = 24 · máx. 40</small></th></tr></thead>
+        <tbody>${rowsRisco}</tbody></table>` : '';
+    const titulo = ambos ? 'Comunicado: O.E.R e risco de O.E.R' : (st.oer.length ? 'Comunicado: aluno em O.E.R' : 'Aviso: risco de O.E.R');
+    const notaOer = st.oer.length ? `<div class="oer-card-note">Nas disciplinas em O.E.R, o 3º trimestre já foi lançado e a soma dos três trimestres ficou <b>abaixo de 60 pontos</b>, o mínimo para a aprovação no ano. Por isso, o aluno ficou em O.E.R (Oportunidade Especial de Recuperação).</div>
+      <div class="oer-card-alert n2"><b>A O.E.R é a recuperação final</b>: não há nova oportunidade depois dela. É fundamental <b>foco nos estudos e participação nas atividades de recuperação</b> propostas pela escola.</div>` : '';
+    const notaRisco = st.risco.length ? `<div class="oer-card-note">${ambos?'Nas disciplinas em risco, o':'O'} aluno precisa de 60 pontos no ano e a demanda de pontos no 3º trimestre é <b>maior que a média (24 de 40)</b>, por isso há risco de O.E.R (Oportunidade Especial de Recuperação).</div>
+      <div class="oer-card-alert">${ambos ? '' : '<b>A O.E.R é a recuperação final</b>: não há nova oportunidade depois dela. '}Por isso, esta situação <b>exige mudança de rotina e foco nos estudos desde já</b>, para evitar chegar à O.E.R.</div>${oerAlertasNivel({subjects: st.risco})}` : '';
+    const total = st.oer.length + st.risco.length;
+    const peso = total + (st.oer.length ? 1.5 : 0) + (ambos ? 1 : 0);
+    const dens = peso>=9 ? ' d xd' : (peso>=6.5 ? ' d' : '');
     const one = via => `<div class="oer-card${dens}">
       <div class="oer-card-via">${via}</div>
       <img class="oer-card-logo" src="${getLogo()}" alt=""><div class="oer-card-school">${m.escola}</div>
-      <div class="oer-card-title">Aviso: risco de O.E.R</div>
+      <div class="oer-card-title">${titulo}</div>
       <div class="oer-card-name">${st.name}</div>
       <div class="oer-card-sub">Turma ${m.turma}${m.mesAno ? ' · '+m.mesAno : ''}</div>
-      <table>
-        <colgroup><col style="width:30%"><col style="width:13%"><col style="width:13%"><col style="width:16%"><col style="width:28%"></colgroup>
-        <thead><tr><th class="l">Disciplina</th><th>1º Trim.</th><th>2º Trim.</th><th>Soma (máx. 60)</th><th class="need-h">PRECISA NO 3º TRIM.<small>média = 24 · máx. 40</small></th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-      <div class="oer-card-note">Para ser aprovado, o aluno precisa de 60 pontos no ano. Nas disciplinas acima, a demanda de pontos no 3º trimestre é <b>maior que a média (24 de 40)</b>, por isso há risco de O.E.R (Oportunidade Especial de Recuperação).</div>
-      <div class="oer-card-alert"><b>A O.E.R é a recuperação final</b>: não há nova oportunidade depois dela. Por isso, esta situação <b>exige mudança de rotina e foco nos estudos desde já</b>, para evitar chegar à O.E.R.</div>${oerAlertasNivel(st)}${oerCardObs(st)}
+      ${tabOer}${tabRisco}
+      ${notaOer}${notaRisco}${oerCardObs({subjects: st.oer.concat(st.risco)})}
       ${via === 'Via da escola' ? `<div class="oer-card-sign">Ciente do responsável: ____________________________ &nbsp;Data: ____/____/______</div>` : ''}
     </div>`;
     return `<div class="oer-pair">${one('Via da família')}<div class="oer-cut" aria-hidden="true"><span>✂</span></div>${one('Via da escola')}</div>`;
   });
   }).join('');
-  if(!cards){ alert('Nenhum aluno das turmas selecionadas com risco de O.E.R.'); return; }
+  if(!cards){ alert('Nenhum aluno das turmas selecionadas em O.E.R ou em risco de O.E.R.'); return; }
   const html = `<div class="print-page">
     <div class="oer-cards-grid">${cards}</div>
   </div>`;
@@ -1987,20 +2084,26 @@ function renderOerTab(){
   }
   const sel = oerSelectedNames();
   const esc = n => n.replace(/"/g,'&quot;');
-  const riskBy = {}; let totRisk = 0, totAlunos = 0;
-  sel.forEach(n=>{ riskBy[n] = computeRetentionRisk(currentClasses[n]); totRisk += riskBy[n].length; totAlunos += currentClasses[n].students.length; });
+  const sitBy = {}; let totRisk = 0, totOer = 0, totAlunos = 0;
+  sel.forEach(n=>{ sitBy[n] = computeOerSituacao(currentClasses[n]); totRisk += sitBy[n].filter(s=>s.risco.length).length; totOer += sitBy[n].filter(s=>s.oer.length).length; totAlunos += currentClasses[n].students.length; });
   const allOn = sel.length===names.length;
   const chips = names.map(n=>`<label class="oer-chip${oerSel.has(n)?' on':''}" title="${esc(n)}"><input type="checkbox" class="oer-turma-cb" value="${esc(n)}" ${oerSel.has(n)?'checked':''}> ${shortTurmaLabel(n)}</label>`).join('');
   const sections = sel.map(n=>{
-    const risk = riskBy[n];
+    const sit = sitBy[n], cd = currentClasses[n];
+    const nOer = sit.filter(s=>s.oer.length).length, nRisco = sit.filter(s=>s.risco.length).length, tem3 = tri3Lancado(cd);
+    const todas = sit.flatMap(s=>s.oer.concat(s.risco));
     return `<div class="risk-section">
-      <div class="section-title">${shortTurmaLabel(n)} — ${risk.length} de ${currentClasses[n].students.length} alunos com risco de O.E.R (1º+2º trimestres abaixo de 36 pontos: precisam de mais de 24 no 3º, por disciplina)</div>
-      ${oerTemParcial(risk) ? `<div class="risk-legend">${OER_ASTERISCO_TXT}</div>` : ''}<div class="risk-grid">${riskCards(risk)}</div>
+      <div class="section-title">${shortTurmaLabel(n)} — ${nOer} em O.E.R · ${nRisco} em risco de O.E.R (de ${cd.students.length} alunos)</div>
+      ${oerTemParcial(todas) ? `<div class="risk-legend">${OER_ASTERISCO_TXT}</div>` : ''}
+      <div class="risk-subtitle">Em O.E.R — 3º trimestre já lançado e soma do 1º+2º+3º abaixo de 60 pontos (${nOer})</div>
+      <div class="risk-grid">${(nOer || tem3) ? riskCards(sit,'oer') : '<div class="risk-empty">O 3º trimestre ainda não foi lançado nesta turma: ainda não há resultado de O.E.R.</div>'}</div>
+      <div class="risk-subtitle">Em risco de O.E.R — 3º trimestre ainda sem nota (1º+2º abaixo de 36: precisam de mais de 24 no 3º) (${nRisco})</div>
+      <div class="risk-grid">${riskCards(sit,'risco')}</div>
     </div>`;
   }).join('');
   const resumo = sel.length===0 ? 'Nenhuma turma selecionada'
     : (sel.length===1 ? shortTurmaLabel(sel[0]) : (allOn ? 'Todas as turmas' : sel.length+' turmas selecionadas'))
-      + ` · ${totAlunos} alunos · ${totRisk} em risco`;
+      + ` · ${totAlunos} alunos · ${totOer} em O.E.R · ${totRisk} em risco`;
   main.innerHTML = `<div class="hdr"><div><h1>O.E.R — Oportunidade Especial de Recuperação</h1>
       <div class="hdr-sub">${resumo}</div></div></div>
     <div class="oer-tab-controls">
@@ -2780,7 +2883,7 @@ const REP_IND_VARS = [
     ['evolucao','Evolução entre os trimestres (aluno × turma)'],
     ['acumulado','Total acumulado do ano e pontos que faltam para a média']]},
   {g:'Recuperação e acompanhamento', items:[
-    ['oer','Risco de O.E.R (pontos necessários no 3º trimestre)'],
+    ['oer','O.E.R (resultado com o 3º trimestre lançado) e risco de O.E.R (pontos necessários no 3º)'],
     ['destaques','Pontos fortes e disciplinas de atenção'],
     ['orient','Orientações à família (texto-base automático)']]},
   {g:'Campos para preencher e assinaturas', items:[
@@ -2795,13 +2898,13 @@ const REP_IND_PRESETS = {
 };
 const REP_TUR_VARS = [
   {g:'Indicadores da turma', items:[
-    ['indicadores','Indicadores gerais (alunos, aproveitamento, % na média, alunos em risco)'],
+    ['indicadores','Indicadores gerais (alunos, aproveitamento, % na média, alunos em O.E.R e em risco)'],
     ['disciplinas','Resultado por disciplina (média direta, recuperou, abaixo da média, % na média, média e mediana)'],
     ['evolucao','Comparativo entre trimestres (% na média por disciplina)'],
     ['criticas','Disciplinas que exigem atenção (menores % na média)'],
     ['comparativo','Quadro comparativo entre as turmas selecionadas (2 ou mais turmas)']]},
   {g:'Alunos', items:[
-    ['oer','Alunos em risco de O.E.R (disciplinas e pontos necessários)'],
+    ['oer','Alunos em O.E.R e em risco de O.E.R (disciplinas, soma e pontos)'],
     ['acomp','Alunos em acompanhamento (abaixo da média em 2 ou mais disciplinas)'],
     ['destaques','Alunos em destaque (≥ 70% em todas; ≥ 90% em Português e Matemática)'],
     ['ficabi','Alunos do FICA e bi-retidos (seção própria + destaque nas demais listas)']]},
@@ -2889,7 +2992,7 @@ function repIndividualPage(cd, className, st, V, t){
   const turma = shortTurmaLabel(className);
   const data = cd.subjects.map((name,idx)=>({name, idx})).filter(s=>!isLiteratura(s.name)).map(s=>{
     const raw = st.subjects[s.idx], calc = subjectCalc(raw);
-    return {name:s.name, idx:s.idx, raw, calc, oer:oerInfo(calc), pct:repSubjPct(calc,t), cls:repClassSubj(cd,s.idx,t)};
+    return {name:s.name, idx:s.idx, raw, calc, oer:oerRisco(calc), oerRes:oerFinal(calc), pct:repSubjPct(calc,t), cls:repClassSubj(cd,s.idx,t)};
   });
   const triList = t==='ALL' ? availableTris(cd) : [t];
   const stOf = d => t==='ALL' ? (d.calc.filledCount>0 ? (d.calc.taStatus==='ok'?DIRECT:NOTREC) : NA) : d.calc.tris[t].status;
@@ -2954,12 +3057,19 @@ function repIndividualPage(cd, className, st, V, t){
 
   if(V.has('oer')){
     const risk = data.filter(d=>d.oer);
+    const res = data.filter(d=>d.oerRes);
+    if(res.length){
+      const rowsR = res.map(d=>{ const o=d.oerRes;
+        return `<tr><td class="l">${escHtml(d.name)}${o.parcial ? '<br>'+oerBadge(o) : ''}</td><td>${oerV(o.t1)}</td><td>${oerV(o.t2)}</td><td>${o.t3}</td><td>${o.soma}${oerAst(o)}</td><td class="t-bad"><b>${o.faltam}${oerAst(o)}</b></td><td class="l">Em O.E.R (recuperação final)</td></tr>`; });
+      parts.push(rpSec('Disciplinas em O.E.R (recuperação final) — 3º trimestre já lançado', rpTable([{t:'Disciplina',l:1},{t:'1º trim.'},{t:'2º trim.'},{t:'3º trim.'},{t:'Soma<small>máx. 100</small>'},{t:'Faltaram p/ 60'},{t:'Situação',l:1}], rowsR) + `<div class="rp-note"><b>Resultado:</b> com o 3º trimestre lançado, a soma anual ficou abaixo de 60 pontos nestas disciplinas. A O.E.R. é a recuperação final: não há nova oportunidade depois dela.</div>` + (oerTemParcial(res.map(d=>d.oerRes)) ? `<div class="rp-note">${OER_ASTERISCO_TXT}</div>` : '')));
+    }
     if(risk.length){
       const rows = risk.map(d=>{ const o=d.oer; const nv=oerNivel(o.precisa);
         return `<tr><td class="l">${escHtml(d.name)}${o.parcial ? '<br>'+oerBadge(o) : ''}</td><td>${oerV(o.t1)}</td><td>${oerV(o.t2)}</td><td>${o.soma}${oerAst(o)}</td><td class="t-bad"><b>${o.precisa}${oerAst(o)}</b></td><td class="l">${nv===3?'Acima de 40 pts (máx. do 3º trim.)':nv===2?'Risco elevadíssimo (mais de 28)':(o.precisa-OER_LIMITE)+' pt'+((o.precisa-OER_LIMITE)===1?'':'s')+' acima da média'}</td></tr>`; });
-      parts.push(rpSec('Disciplinas em risco de Recuperação Final (O.E.R.)', rpTable([{t:'Disciplina',l:1},{t:'1º trim.'},{t:'2º trim.'},{t:'Soma<small>máx. 60</small>'},{t:'Precisa no 3º<small>média 24 · máx. 40</small>'},{t:'Observação',l:1}], rows) + `<div class="rp-note"><b>Atenção:</b> demanda de notas superior a 40 pontos no 3º trimestre já coloca o aluno em Recuperação Final. Mesmo assim, ele deve continuar se empenhando, pois a recuperação será em paralelo ao 3º trimestre.</div>` + (oerTemParcial(risk.map(d=>d.oer)) ? `<div class="rp-note">${OER_ASTERISCO_TXT}</div>` : '')));
-    } else {
-      parts.push(rpSec('Disciplinas em risco de Recuperação Final (O.E.R.)', `<div class="rp-ok">Nenhuma disciplina com risco de O.E.R com as notas lançadas até o momento.</div>`));
+      parts.push(rpSec('Disciplinas em risco de O.E.R. (3º trimestre ainda sem nota)', rpTable([{t:'Disciplina',l:1},{t:'1º trim.'},{t:'2º trim.'},{t:'Soma<small>máx. 60</small>'},{t:'Precisa no 3º<small>média 24 · máx. 40</small>'},{t:'Observação',l:1}], rows) + `<div class="rp-note"><b>Atenção:</b> demanda de notas superior a 40 pontos no 3º trimestre já coloca o aluno em Recuperação Final. Mesmo assim, ele deve continuar se empenhando, pois a recuperação será em paralelo ao 3º trimestre.</div>` + (oerTemParcial(risk.map(d=>d.oer)) ? `<div class="rp-note">${OER_ASTERISCO_TXT}</div>` : '')));
+    }
+    if(!res.length && !risk.length){
+      parts.push(rpSec('O.E.R. (recuperação final)', `<div class="rp-ok">Nenhuma disciplina em O.E.R nem em risco de O.E.R com as notas lançadas até o momento.</div>`));
     }
   }
 
@@ -2973,6 +3083,8 @@ function repIndividualPage(cd, className, st, V, t){
   if(V.has('orient')){
     const frases = [];
     if(abaixo.length) frases.push(`Atenção às disciplinas: <b>${abaixo.map(d=>escHtml(d.name)).join(', ')}</b>. Recomenda-se rotina diária de estudos, retomada dos conteúdos e procura pelo(a) professor(a) para orientações e atividades de recuperação.`);
+    const rs = data.filter(d=>d.oerRes);
+    if(rs.length) frases.push(`Em <b>${rs.map(d=>escHtml(d.name)).join(', ')}</b> o 3º trimestre já foi lançado e a soma anual ficou abaixo de 60 pontos: o aluno ficou em O.E.R (recuperação final), a última oportunidade. É fundamental foco nos estudos e participação nas atividades de recuperação.`);
     const rk = data.filter(d=>d.oer);
     if(rk.length) frases.push(`Há risco de O.E.R (quadro acima), a última oportunidade de recuperação: é fundamental mudar a rotina de estudos desde já.`);
     if(!frases.length) frases.push('O desempenho está dentro do esperado nas disciplinas com notas lançadas. Incentive a manutenção da rotina de estudos e o acompanhamento das atividades.');
@@ -2986,7 +3098,7 @@ function repIndividualPage(cd, className, st, V, t){
   if(V.has('assin')) parts.push(rpAssin());
 
   const foot = `<div class="rp-foot"><b>Notas:</b> 1º e 2º trim.: até 30 pts (média 18); 3º trim.: até 40 (média 24); média do ano = 60 pts. Nota final = maior entre nota e recuperação. ${RP_TINT_NOTE} “–” = sem nota. Literatura não exibida.</div>`;
-  const nRows = data.length + data.filter(d=>d.oer).length; // disciplinas + linhas do quadro de O.E.R
+  const nRows = data.length + data.filter(d=>d.oer).length + data.filter(d=>d.oerRes).length; // disciplinas + linhas do quadro de O.E.R
   const dens = nRows>=17 ? ' rp-c2' : (nRows>=12 ? ' rp-c1' : ''); // compacta sozinho p/ manter 1 folha por aluno
   return `<section class="rp-page${dens}">${rpHeader('Relatório individual do aluno', escHtml(turma)+' · '+repTriNome(t)+' · '+escHtml(effectiveMesAno(cd)))}${parts.join('')}${foot}</section>`;
 }
@@ -3065,7 +3177,7 @@ function repFamiliaPage(cd, className, st, t){
   const turma = shortTurmaLabel(className);
   const data = cd.subjects.map((name,idx)=>({name, idx})).filter(s=>!isLiteratura(s.name)).map(s=>{
     const raw = st.subjects[s.idx], calc = subjectCalc(raw);
-    const d = {name:s.name, idx:s.idx, raw, calc, oer:oerInfo(calc), pct:repSubjPct(calc,t), cls:repClassSubj(cd,s.idx,t)};
+    const d = {name:s.name, idx:s.idx, raw, calc, oer:oerRisco(calc), oerRes:oerFinal(calc), pct:repSubjPct(calc,t), cls:repClassSubj(cd,s.idx,t)};
     d.st = famStatus(d, t);
     d.pts = t==='ALL' ? (calc.filledCount ? calc.ta+'/'+calc.taMax : '') : (calc.tris[t].filled ? calc.tris[t].total+'/'+calc.tris[t].max : '');
     return d;
@@ -3076,6 +3188,7 @@ function repFamiliaPage(cd, className, st, t){
   const pAl = repStudentPct(cd, st, t), pTu = repClassPct(cd, t);
   const primeiro = titleCase((st.name||'').split(' ')[0]);
   const risk = data.filter(d=>d.oer).sort((a,b)=>b.oer.precisa-a.oer.precisa);
+  const res = data.filter(d=>d.oerRes).sort((a,b)=>b.oerRes.faltam-a.oerRes.faltam);
   const parts = [];
 
   parts.push(`<div class="fm-id"><div><small>Aluno(a)</small><b>${escHtml(st.name)}</b></div><div><small>Turma</small><b>${escHtml(turma)}</b></div></div>`);
@@ -3096,10 +3209,15 @@ function repFamiliaPage(cd, className, st, t){
 
   // evolução + O.E.R. lado a lado
   const evo = `<div class="rp-sec"><div class="rp-sec-t">Evolução ao longo do ano</div><div class="fm-pad">${famChartEvo(cd, st)}<div class="fm-leg"><span><b style="color:#1f4e79">●</b> ${escHtml(primeiro)}</span><span>□ média da turma</span></div></div></div>`;
-  const oerBox = risk.length
-    ? `<div class="fm-pad">${famChartOer(risk)}<div class="fm-leg"><span>Pontos necessários no 3º trim. (máx. 40) para fechar o ano com 60.</span>${risk.some(d=>oerNivel(d.oer.precisa)===3)?'<span>! = acima do máximo do trimestre</span>':''}</div></div>`
-    : `<div class="rp-ok" style="padding:10px 8px">Nenhuma disciplina em risco de O.E.R. com as notas lançadas até agora.</div>`;
-  parts.push(`<div class="fm-two">${evo}<div class="rp-sec"><div class="rp-sec-t">Disciplinas em risco de Recuperação Final (O.E.R.)</div>${oerBox}${risk.length ? `<div class="rp-note"><b>Atenção:</b> demanda de notas superior a 40 pontos no 3º trimestre já coloca o aluno em Recuperação Final. Mesmo assim, ele deve continuar se empenhando, pois a recuperação será em paralelo ao 3º trimestre.</div>` : ''}${risk.length && oerTemParcial(risk.map(d=>d.oer)) ? `<div class="rp-note">${OER_ASTERISCO_TXT}</div>` : ''}</div></div>`);
+  const resBox = res.length
+    ? `<div class="fm-pad"><div class="fm-sub"><b>Em O.E.R (recuperação final)</b> — 3º trimestre já lançado</div>${rpTable([{t:'Disciplina',l:1},{t:'1º'},{t:'2º'},{t:'3º'},{t:'Soma<small>máx. 100</small>'},{t:'Faltaram p/ 60'}], res.map(d=>{ const o=d.oerRes; return `<tr><td class="l">${escHtml(titleCase(d.name))}</td><td>${oerV(o.t1)}</td><td>${oerV(o.t2)}</td><td>${o.t3}</td><td>${o.soma}${oerAst(o)}</td><td class="t-bad"><b>${o.faltam}${oerAst(o)}</b></td></tr>`; }), 'rp-list')}</div>` : '';
+  const riskBox = risk.length
+    ? `<div class="fm-pad">${res.length ? '<div class="fm-sub"><b>Em risco de O.E.R</b> — 3º trimestre ainda sem nota</div>' : ''}${famChartOer(risk)}<div class="fm-leg"><span>Pontos necessários no 3º trim. (máx. 40) para fechar o ano com 60.</span>${risk.some(d=>oerNivel(d.oer.precisa)===3)?'<span>! = acima do máximo do trimestre</span>':''}</div></div>`
+    : '';
+  const nadaBox = (!res.length && !risk.length) ? `<div class="rp-ok" style="padding:10px 8px">Nenhuma disciplina em O.E.R ou em risco de O.E.R com as notas lançadas até agora.</div>` : '';
+  const secOerTit = (res.length && risk.length) ? 'Disciplinas em O.E.R e em risco de O.E.R' : (res.length ? 'Disciplinas em O.E.R (recuperação final)' : 'Disciplinas em risco de Recuperação Final (O.E.R.)');
+  const todosOer = res.map(d=>d.oerRes).concat(risk.map(d=>d.oer));
+  parts.push(`<div class="fm-two">${evo}<div class="rp-sec"><div class="rp-sec-t">${secOerTit}</div>${resBox}${riskBox}${nadaBox}${res.length ? `<div class="rp-note"><b>O.E.R.:</b> o 3º trimestre já foi lançado e a soma anual ficou abaixo de 60 pontos. A O.E.R. é a recuperação final: não há nova oportunidade depois dela.</div>` : ''}${risk.length ? `<div class="rp-note"><b>Atenção:</b> demanda de notas superior a 40 pontos no 3º trimestre já coloca o aluno em Recuperação Final. Mesmo assim, ele deve continuar se empenhando, pois a recuperação será em paralelo ao 3º trimestre.</div>` : ''}${oerTemParcial(todosOer) ? `<div class="rp-note">${OER_ASTERISCO_TXT}</div>` : ''}</div></div>`);
 
   // leitura em linguagem simples (substitui "pontos fortes", "disciplinas de atenção" e "orientações")
   const fortes = com.filter(d=>d.pct!==null && d.pct>=70).sort((a,b)=>b.pct-a.pct).slice(0,4);
@@ -3108,8 +3226,9 @@ function repFamiliaPage(cd, className, st, t){
   const lei = [];
   if(fortes.length) lei.push(`<p><b>Está indo bem em:</b> ${lst(fortes)}. Vale reconhecer o esforço e manter a rotina.</p>`);
   if(abaixo.length) lei.push(`<p><b>Precisa de mais atenção em:</b> ${lst(abaixo)}. Combine um horário fixo de estudo todos os dias, revise o caderno e procure o(a) professor(a) para tirar dúvidas e fazer as atividades de recuperação.</p>`);
+  if(res.length) lei.push(`<p><b>O.E.R. (recuperação final):</b> em ${res.length} disciplina${res.length===1?'':'s'} o 3º trimestre já foi lançado e a soma dos três trimestres não alcançou os 60 pontos do ano. A O.E.R. (Oportunidade Especial de Recuperação) é a recuperação final; converse com a escola o quanto antes para saber como será feita.</p>`);
   if(risk.length) lei.push(`<p><b>Risco de O.E.R.:</b> em ${risk.length} disciplina${risk.length===1?'':'s'} há risco de que a soma do 1º, 2º e 3º trimestres não alcance os 60 pontos do ano. A O.E.R. (Oportunidade Especial de Recuperação), pois as notas necessárias para o 3º trimestre estão acima do valor da média (24 pontos); converse com a escola o quanto antes.</p>`);
-  if(!abaixo.length && !risk.length) lei.push('<p>O desempenho está dentro do esperado. Incentive a manutenção da rotina de estudos e o acompanhamento das atividades.</p>');
+  if(!abaixo.length && !risk.length && !res.length) lei.push('<p>O desempenho está dentro do esperado. Incentive a manutenção da rotina de estudos e o acompanhamento das atividades.</p>');
   parts.push(rpSec('Leitura do trimestre e orientações', `<div class="fm-read">${lei.join('')}</div>`));
 
   const ln = n>=11 ? 2 : 3;
@@ -3118,7 +3237,7 @@ function repFamiliaPage(cd, className, st, t){
   parts.push(`<div class="rp-field">Faltas: ____ · Frequência: ____ % &nbsp;&nbsp; Ciente do responsável: ____________________________ Data: ___/___/_____</div>`);
   parts.push(rpAssin());
   const foot = `<div class="rp-foot"><b>Como ler:</b> a linha tracejada marca a média (60% dos pontos) e o losango preto, a média da turma. Os 1º e 2º trimestres valem até 30 pontos e o 3º, até 40. A nota final considera a recuperação. Literatura não é exibida.</div>`;
-  const dens = (n>=14 || (n>=10 && risk.length>=8)) ? ' rp-c2' : (n>=11 ? ' rp-c1' : '');
+  const dens = (n>=14 || (n>=10 && risk.length+res.length>=8)) ? ' rp-c2' : (n>=11 ? ' rp-c1' : '');
   return `<section class="rp-page fm${dens}">${rpHeader('Acompanhamento do aluno — leitura para a família e o aluno', escHtml(turma)+' · '+repTriNome(t)+' · '+escHtml(effectiveMesAno(cd)))}${parts.join('')}${foot}</section>`;
 }
 
@@ -3126,7 +3245,7 @@ function repFamiliaPage(cd, className, st, t){
 // FICA / bi-retido nos relatórios: tag impressa (funciona em P&B) e texto simples para Excel
 function rpFbTag(className, nome, reg){ const x = fbGet(reg, className, nome); return (x.f?' <span class="fb-tag f">FICA</span>':'')+(x.b?' <span class="fb-tag b">BI-RETIDO</span>':''); }
 function rpFbTxt(className, nome, reg){ const x = fbGet(reg, className, nome); return (x.f?' [FICA]':'')+(x.b?' [BI-RETIDO]':''); }
-const RP_FB_LEG = '<b>FICA:</b> elevado número de faltas; reclassificação após as atividades do projeto. <b>Bi-retido:</b> retido em 2025 e que não poderia ser retido em 2026. Bi-retido em risco de O.E.R (perigo de Recuperação Final) deve ter a recuperação final antecipada imediatamente.';
+const RP_FB_LEG = '<b>FICA:</b> elevado número de faltas; reclassificação após as atividades do projeto. <b>Bi-retido:</b> retido em 2025 e que não poderia ser retido em 2026. Bi-retido em risco de O.E.R (perigo de Recuperação Final) deve ter a recuperação final antecipada imediatamente; bi-retido já em O.E.R (3º trimestre lançado) deve realizar a recuperação final.';
 function repTurmaPage(cd, className, V, t){
   cd.meta = cd.meta || {};
   const turma = shortTurmaLabel(className);
@@ -3134,6 +3253,8 @@ function repTurmaPage(cd, className, V, t){
   const st = subs.map(s=>({name:s.name, idx:s.idx, ...repClassSubj(cd, s.idx, t)}));
   const cs = computeStats(cd, t==='ALL' ? undefined : t);
   const risk = computeRetentionRisk(cd).slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const res = computeOerConfirmada(cd).slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const tem3 = tri3Lancado(cd);
   const parts = [];
   const fbOn = V.has('ficabi'), fbReg = fbOn ? fbLoad() : null, tg = n => fbOn ? rpFbTag(className, n, fbReg) : '';
   parts.push(`<table class="rp-id"><tr><td><b>Turma:</b> ${escHtml(turma)} <small>(${escHtml(className.split(' - ')[0])})</small></td><td><b>Referência:</b> ${repTriNome(t)}</td></tr><tr><td><b>Alunos:</b> ${cd.students.length}</td><td>${cd.meta.professor?`<b>Prof. de referência:</b> ${escHtml(cd.meta.professor)}`:'&nbsp;'}</td></tr></table>`);
@@ -3143,7 +3264,7 @@ function repTurmaPage(cd, className, V, t){
   if(V.has('indicadores')){
     const box = (v,l,c) => `<div class="rp-box ${c||''}"><b>${v}</b><span>${l}</span></div>`;
     const pOk = totN ? Math.round(totOk/totN*100) : null;
-    parts.push(rpSec('Indicadores gerais', `<div class="rp-boxes">${box(cd.students.length,'Alunos')}${box(repFmt(pClasse),'Aproveitamento médio',repTint(pClasse))}${box(repFmt(pOk),'Notas na média<br>(alunos × disciplinas)',repTint(pOk))}${box(risk.length,'Alunos em risco de O.E.R',risk.length?'t-bad':'')}${box(cs.atencao.length,'Alunos em acompanhamento',cs.atencao.length?'t-mid':'')}${box(cs.destaques70.length,'Alunos em destaque')}${fbOn?(()=>{ const k = fbCounts([className]); return box(k.f,'Alunos do FICA')+box(k.b,'Alunos bi-retidos'); })():''}</div>`));
+    parts.push(rpSec('Indicadores gerais', `<div class="rp-boxes">${box(cd.students.length,'Alunos')}${box(repFmt(pClasse),'Aproveitamento médio',repTint(pClasse))}${box(repFmt(pOk),'Notas na média<br>(alunos × disciplinas)',repTint(pOk))}${box(res.length,'Alunos em O.E.R<br>(3º trim. lançado)',res.length?'t-bad':'')}${box(risk.length,'Alunos em risco de O.E.R',risk.length?'t-mid':'')}${box(cs.atencao.length,'Alunos em acompanhamento',cs.atencao.length?'t-mid':'')}${box(cs.destaques70.length,'Alunos em destaque')}${fbOn?(()=>{ const k = fbCounts([className]); return box(k.f,'Alunos do FICA')+box(k.b,'Alunos bi-retidos'); })():''}</div>`));
   }
 
   if(V.has('disciplinas')){
@@ -3171,7 +3292,12 @@ function repTurmaPage(cd, className, V, t){
   }
 
   if(V.has('oer')){
-    parts.push(rpSec('Alunos em risco de O.E.R ('+risk.length+')', risk.length ? rpTable([{t:'Nº'},{t:'Aluno',l:1},{t:'Disciplinas em risco (pontos necessários no 3º trimestre)',l:1}], risk.map((r,i)=>`<tr><td>${i+1}</td><td class="l">${escHtml(r.name)+tg(r.name)}</td><td class="l">${r.subjects.map(s=>escHtml(s.name)+' (<b>'+s.precisa+'</b>'+oerAst(s)+')'+(s.parcial ? ' '+oerBadge(s) : '')).join('; ')}</td></tr>`),'rp-list') + (oerTemParcial(risk.flatMap(r=>r.subjects)) ? `<div class="rp-note">${OER_ASTERISCO_TXT}</div>` : '') : `<div class="rp-ok">Nenhum aluno com risco de O.E.R com as notas lançadas.</div>`));
+    if(tem3 || res.length){
+      parts.push(rpSec('Alunos em O.E.R — recuperação final ('+res.length+')', res.length ? rpTable([{t:'Nº'},{t:'Aluno',l:1},{t:'Disciplinas em O.E.R (soma 1º+2º+3º · pontos que faltaram para 60)',l:1}], res.map((r,i)=>`<tr><td>${i+1}</td><td class="l">${escHtml(r.name)+tg(r.name)}</td><td class="l">${r.subjects.map(s=>escHtml(s.name)+' (soma <b>'+s.soma+'</b>'+oerAst(s)+' · faltaram '+s.faltam+')'+(s.parcial ? ' '+oerBadge(s) : '')).join('; ')}</td></tr>`),'rp-list') + `<div class="rp-note">O.E.R = 3º trimestre já lançado e soma do 1º+2º+3º abaixo de 60 pontos (recuperação final).</div>` + (oerTemParcial(res.flatMap(r=>r.subjects)) ? `<div class="rp-note">${OER_ASTERISCO_TXT}</div>` : '') : `<div class="rp-ok">Nenhum aluno em O.E.R com as notas lançadas.</div>`));
+    }
+    if(risk.length || !tem3){
+      parts.push(rpSec('Alunos em risco de O.E.R ('+risk.length+') — 3º trimestre ainda sem nota', risk.length ? rpTable([{t:'Nº'},{t:'Aluno',l:1},{t:'Disciplinas em risco (pontos necessários no 3º trimestre)',l:1}], risk.map((r,i)=>`<tr><td>${i+1}</td><td class="l">${escHtml(r.name)+tg(r.name)}</td><td class="l">${r.subjects.map(s=>escHtml(s.name)+' (<b>'+s.precisa+'</b>'+oerAst(s)+')'+(s.parcial ? ' '+oerBadge(s) : '')).join('; ')}</td></tr>`),'rp-list') + (oerTemParcial(risk.flatMap(r=>r.subjects)) ? `<div class="rp-note">${OER_ASTERISCO_TXT}</div>` : '') : `<div class="rp-ok">Nenhum aluno com risco de O.E.R com as notas lançadas.</div>`));
+    }
   }
 
   if(V.has('acomp')){
@@ -3185,17 +3311,17 @@ function repTurmaPage(cd, className, V, t){
   }
 
   if(fbOn){
-    const rk = fbRiscoMap(className);
+    const rk = fbRiscoMap(className), ro = fbOerMap(className);
     const regs = cd.students.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(st=>({st, x:fbGet(fbReg, className, st.name)})).filter(o=>o.x.f||o.x.b);
     let temParc = false;
+    const lst = subs => subs.map(s=>{ if(s.parcial) temParc = true; return escHtml(s.name)+(s.parcial?'*':''); }).join('; ');
     const linhas = regs.map((o,i)=>{
-      const r = rk.get(o.st.name), ant = o.x.b && r;
-      let tx = '';
-      if(r){ tx = r.subjects.map(s=>{ if(s.parcial) temParc = true; return escHtml(s.name)+(s.parcial?'*':''); }).join('; '); if(ant) tx = '<b>Antecipar a recuperação final:</b> '+tx; }
-      return `<tr><td>${i+1}</td><td class="l"><b>${escHtml(o.st.name)}</b></td><td>${o.x.f?'<b>✔</b>':''}</td><td>${o.x.b?'<b>✔</b>':''}</td><td class="l${ant?' t-bad':''}">${tx}</td></tr>`;
+      const r = rk.get(o.st.name), q = ro.get(o.st.name), ant = o.x.b && r, conf = o.x.b && q;
+      const tx = [q ? (conf ? '<b>Bi-retido em O.E.R — realizar a recuperação final:</b> ' : '<b>Em O.E.R:</b> ')+lst(q.subjects) : '', r ? (ant ? '<b>Antecipar a recuperação final:</b> ' : '<b>Risco de O.E.R:</b> ')+lst(r.subjects) : ''].filter(Boolean).join('<br>');
+      return `<tr><td>${i+1}</td><td class="l"><b>${escHtml(o.st.name)}</b></td><td>${o.x.f?'<b>✔</b>':''}</td><td>${o.x.b?'<b>✔</b>':''}</td><td class="l${(ant||conf)?' t-bad':''}">${tx}</td></tr>`;
     });
     parts.push(rpSec('Alunos do FICA e bi-retidos ('+regs.length+')', regs.length
-      ? rpTable([{t:'Nº'},{t:'Aluno',l:1},{t:'FICA'},{t:'Bi-retido'},{t:'Em risco de O.E.R (disciplinas)',l:1}], linhas, 'rp-list') + `<div class="rp-note">${RP_FB_LEG}${temParc?' * Falta nota no 1º ou 2º trimestre na disciplina.':''}</div>`
+      ? rpTable([{t:'Nº'},{t:'Aluno',l:1},{t:'FICA'},{t:'Bi-retido'},{t:'Em O.E.R / em risco de O.E.R (disciplinas)',l:1}], linhas, 'rp-list') + `<div class="rp-note">${RP_FB_LEG}${temParc?' * Falta nota no 1º ou 2º trimestre na disciplina.':''}</div>`
       : `<div class="rp-ok">Nenhum aluno marcado como FICA ou bi-retido nesta turma.</div>`));
   }
 
@@ -3204,7 +3330,7 @@ function repTurmaPage(cd, className, V, t){
   if(V.has('plano')) parts.push(rpSec('Plano de intervenção', rpTable([{t:'Ação / encaminhamento',l:1},{t:'Responsável',l:1},{t:'Prazo'}], [1,2,3,4].map(()=>'<tr class="blank"><td></td><td></td><td></td></tr>'),'rp-plan')));
   if(V.has('assin')) parts.push(rpAssin());
 
-  const foot = `<div class="rp-foot"><b>Notas:</b> “% na média” = alunos que atingiram a média (direto ou após recuperação) ÷ alunos com nota lançada${t==='ALL'?'; no acumulado, a média é 60% do máximo de pontos do ano':'; média do trimestre: '+(TRI_PASS[t])+' de '+TRI_MAX[t]+' pontos'}. “Média (%)” e “Mediana (%)” são calculadas sobre o % de pontos obtidos. Em acompanhamento = abaixo da média em 2 ou mais disciplinas. Risco de O.E.R = soma do 1º+2º trimestres abaixo de 36 (precisa de mais de 24 pontos no 3º). ${RP_TINT_NOTE} Literatura não é exibida.</div>`;
+  const foot = `<div class="rp-foot"><b>Notas:</b> “% na média” = alunos que atingiram a média (direto ou após recuperação) ÷ alunos com nota lançada${t==='ALL'?'; no acumulado, a média é 60% do máximo de pontos do ano':'; média do trimestre: '+(TRI_PASS[t])+' de '+TRI_MAX[t]+' pontos'}. “Média (%)” e “Mediana (%)” são calculadas sobre o % de pontos obtidos. Em acompanhamento = abaixo da média em 2 ou mais disciplinas. Em O.E.R = 3º trimestre já lançado e soma do 1º+2º+3º abaixo de 60. Risco de O.E.R = 3º trimestre ainda sem nota e soma do 1º+2º abaixo de 36 (precisa de mais de 24 pontos no 3º). ${RP_TINT_NOTE} Literatura não é exibida.</div>`;
   return rpWrap(rpHeader('Relatório da turma', escHtml(turma)+' · '+repTriNome(t)+' · '+escHtml(effectiveMesAno(cd))), parts.join('')+foot);
 }
 
@@ -3214,22 +3340,53 @@ function repComparativoPage(names, V){
     const st = cd.subjects.map((s,idx)=>({s,idx})).filter(x=>!isLiteratura(x.s)).map(x=>repClassSubj(cd,x.idx,t));
     const ok = st.reduce((a,s)=>a+s.ok,0), tot = st.reduce((a,s)=>a+s.n,0), p = tot?Math.round(ok/tot*100):null;
     const cs = computeStats(cd, t==='ALL'?undefined:t);
-    return `<tr><td class="l">${escHtml(shortTurmaLabel(n))}</td><td>${cd.students.length}</td><td>${repTriNome(t).replace(' (todos os trimestres)','')}</td><td>${repFmt(repClassPct(cd,t))}</td><td class="${repTint(p)}"><b>${repFmt(p)}</b></td><td class="${computeRetentionRisk(cd).length?'t-bad':''}">${computeRetentionRisk(cd).length}</td><td class="${cs.atencao.length?'t-mid':''}">${cs.atencao.length}</td><td>${cs.destaques70.length}</td></tr>`;
+    return `<tr><td class="l">${escHtml(shortTurmaLabel(n))}</td><td>${cd.students.length}</td><td>${repTriNome(t).replace(' (todos os trimestres)','')}</td><td>${repFmt(repClassPct(cd,t))}</td><td class="${repTint(p)}"><b>${repFmt(p)}</b></td><td class="${computeOerConfirmada(cd).length?'t-bad':''}">${computeOerConfirmada(cd).length}</td><td class="${computeRetentionRisk(cd).length?'t-mid':''}">${computeRetentionRisk(cd).length}</td><td class="${cs.atencao.length?'t-mid':''}">${cs.atencao.length}</td><td>${cs.destaques70.length}</td></tr>`;
   });
-  const body = rpTable([{t:'Turma',l:1},{t:'Alunos'},{t:'Referência'},{t:'Aproveitamento médio'},{t:'Notas na média'},{t:'Em risco de O.E.R'},{t:'Em acompanhamento'},{t:'Destaques'}], rows, 'rp-list');
+  const body = rpTable([{t:'Turma',l:1},{t:'Alunos'},{t:'Referência'},{t:'Aproveitamento médio'},{t:'Notas na média'},{t:'Em O.E.R'},{t:'Em risco de O.E.R'},{t:'Em acompanhamento'},{t:'Destaques'}], rows, 'rp-list');
   return rpWrap(rpHeader('Quadro comparativo entre as turmas', 'Turmas selecionadas: '+names.length+' · '+escHtml(effectiveMesAno(currentClasses[names[0]]))), rpSec('Comparativo', body)+`<div class="rp-foot"><b>Notas:</b> “Notas na média” = % de notas (alunos × disciplinas) que atingiram a média no trimestre de referência de cada turma. Literatura não é considerada. ${RP_TINT_NOTE}</div>`);
 }
 
 // ---------- montagem / pré-visualização / impressão ----------
 function repCurrentVars(){
-  if(['quadro','notas','cards','prof'].includes(repState.modo)) return new Set(['x']);
+  if(['quadro','notas','cards','prof','lista'].includes(repState.modo)) return new Set(['x']);
   if(repState.modo==='turma') return repState.varsTur;
   if(repState.modo==='ind') return new Set(REP_IND_PRESETS.padrao.vars);
   return repState.varsInd;
 }
+// Listagem simples: uma folha por turma, só nome do aluno + disciplinas em O.E.R (recuperação final) e em risco de O.E.R.
+const listaState = {oer:true, risco:true};
+function repListaPage(cd, className){
+  cd.meta = cd.meta || {};
+  const turma = shortTurmaLabel(className);
+  const L = listaState;
+  const sit = computeOerSituacao(cd).slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'))
+    .filter(s=> (L.oer && s.oer.length) || (L.risco && s.risco.length));
+  const lst = arr => arr.map(x=>escHtml(x.name)+(x.parcial?'*':'')).join('; ');
+  const heads = [{t:'Nº'},{t:'Aluno',l:1}];
+  if(L.oer) heads.push({t:'Em O.E.R / recuperação final<small>3º trimestre lançado</small>',l:1});
+  if(L.risco) heads.push({t:'Em risco de O.E.R / recuperação final<small>3º trimestre sem nota</small>',l:1});
+  const rows = sit.map((s,i)=>`<tr><td>${i+1}</td><td class="l"><b>${escHtml(s.name)}</b></td>${L.oer?`<td class="l${s.oer.length?' t-bad':''}">${lst(s.oer)}</td>`:''}${L.risco?`<td class="l">${lst(s.risco)}</td>`:''}</tr>`);
+  const nOer = sit.filter(s=>s.oer.length).length, nRisco = sit.filter(s=>s.risco.length).length;
+  const tem3 = tri3Lancado(cd);
+  const parcial = sit.some(s=>s.parcial);
+  const resumo = [L.oer ? `<b>Em O.E.R:</b> ${nOer}` : '', L.risco ? `<b>Em risco de O.E.R:</b> ${nRisco}` : ''].filter(Boolean).join(' · ');
+  const corpo = sit.length
+    ? rpTable(heads, rows, 'rp-list')
+    : `<div class="rp-ok">Nenhum aluno em O.E.R${L.risco?' ou em risco de O.E.R':''} com as notas lançadas até o momento.</div>`;
+  const foot = `<div class="rp-foot"><b>O.E.R (recuperação final):</b> 3º trimestre já lançado e soma do 1º+2º+3º abaixo de 60 pontos. <b>Risco de O.E.R:</b> 3º trimestre ainda sem nota e soma do 1º+2º abaixo de 36 (precisaria de mais de 24 pontos no 3º).${(L.oer && !tem3)?' O 3º trimestre ainda não foi lançado nesta turma: não há resultado de O.E.R.':''}${parcial?' * Falta a nota do 1º ou do 2º trimestre na disciplina: a situação pode mudar quando for lançada.':''} Literatura não é considerada.</div>`;
+  return rpWrap(rpHeader('Listagem — O.E.R / recuperação final', escHtml(turma)+' · '+escHtml(effectiveMesAno(cd))),
+    `<table class="rp-id"><tr><td><b>Turma:</b> ${escHtml(turma)} <small>(${escHtml(className.split(' - ')[0])})</small></td><td><b>Alunos na turma:</b> ${cd.students.length} · ${resumo}</td></tr></table>`
+    + rpSec('Alunos e disciplinas', corpo) + rpMsg() + foot).replace('<section class="rp-page">','<section class="rp-page mf9">');
+}
 function repBuild(){
   const S = repState, V = repCurrentVars();
   if(!V.size){ alert('Marque ao menos uma variável para o relatório.'); return null; }
+  if(S.modo==='lista'){
+    const names = sortedTurmaNames().filter(n=>S.turmas.has(n));
+    if(!names.length){ alert('Selecione ao menos uma turma.'); return null; }
+    if(!listaState.oer && !listaState.risco){ alert('Marque ao menos uma das colunas (em O.E.R ou em risco de O.E.R).'); return null; }
+    return names.map(n=>repListaPage(currentClasses[n], n)).join('');
+  }
   if(S.modo==='quadro'){
     const names = sortedTurmaNames().filter(n=>S.turmas.has(n));
     if(!names.length){ alert('Selecione ao menos uma turma.'); return null; }
@@ -3309,7 +3466,7 @@ async function repPrint(){
   }
   if(repState.modo==='quadro') await quadroPrepara();
   const html = repBuild(); if(!html) return;
-  runPrintMode('printReportDoc', html, 'print-mode-report', repState.modo==='turma' ? {sel:'.rp-page', w:202, h:288, pages:2, portrait:true} : (repState.modo==='quadro' ? (quadroState.orient==='port' ? {sel:'.rp-page', w:202, h:288, pages:2, portrait:true} : {sel:'.rp-page', w:283, h:196, pages:2}) : null));
+  runPrintMode('printReportDoc', html, 'print-mode-report', (repState.modo==='turma'||repState.modo==='lista') ? {sel:'.rp-page', w:202, h:288, pages:2, portrait:true} : (repState.modo==='quadro' ? (quadroState.orient==='port' ? {sel:'.rp-page', w:202, h:288, pages:2, portrait:true} : {sel:'.rp-page', w:283, h:196, pages:2}) : null));
 }
 function repLogoUpload(file){
   if(!file) return;
@@ -3344,7 +3501,7 @@ function renderReportsTab(){
   S.alunos = new Set([...S.alunos].filter(i=>cdA.students[i]));
   const chg = fn => (...a)=>{ fn(...a); S.preview = null; renderReportsTab(); };
 
-  const multi = ['turma','quadro','notas','cards','prof','andamento'].includes(S.modo);
+  const multi = ['turma','quadro','notas','cards','prof','andamento','lista'].includes(S.modo);
   const scopeNames = multi ? names.filter(n=>S.turmas.has(n)) : [S.turmaAluno];
   const triUnion = [0,1,2].filter(i=> scopeNames.some(n=>triHasData(currentClasses[n], i)));
   if(S.tri!=='auto' && S.tri!=='ALL' && !triUnion.includes(S.tri)) S.tri = 'auto';
@@ -3354,12 +3511,13 @@ function renderReportsTab(){
   h += `<div class="rep-card"><h3>Tipo de relatório</h3><div class="rep-modes">
     ${modeCard('andamento','Acompanhamento de lançamentos','Conferência das notas trimestrais e das recuperações por turma e disciplina')}
     ${modeCard('turma','Relatório da turma','Indicadores, resultado por disciplina, alunos em risco de O.E.R, acompanhamento e destaques')}
+    ${modeCard('lista','Listagem simples — O.E.R / recuperação final','Uma folha por turma só com o nome dos alunos e as disciplinas em O.E.R (recuperação final) ou em risco de O.E.R, sem detalhes de notas')}
     ${modeCard('ind','Individual — família e aluno (recomendado)','Uma folha A4 por aluno, em linguagem simples e com gráficos, para a família e o aluno acompanharem e analisarem o trimestre')}
     ${modeCard('indp','Individual — detalhado (escolher variáveis)','Modelo em tabelas para conselho de classe e coordenação, só com as informações que você marcar')}
     ${modeCard('notas','Quadro de notas por aluno','Todas as notas por disciplina e trimestre, em uma folha A4 paisagem por turma (cores para recuperou e abaixo da média)')}
-    ${modeCard('cards','Cards de O.E.R para entrega','Aviso individual em 2 vias (família e escola) para cada aluno em risco, com ciência do responsável')}
-    ${modeCard('prof','O.E.R por disciplina (professores)','Uma folha por disciplina com os alunos em risco, com nível de leitura (PIP Leitura) e indicações das atas do conselho, para entregar a cada professor(a)')}
-    ${modeCard('quadro','Quadro da turma — O.E.R × disciplinas (com adaptação)','Alunos nas linhas e disciplinas nas colunas, com X onde há risco de O.E.R; traz também leitura (PIP Leitura) e indicações em ata do conselho; a coluna de observações mostra adaptação/diagnóstico só para quem tem registro (os demais ficam em branco)')}
+    ${modeCard('cards','Cards de O.E.R para entrega','Aviso individual em 2 vias (família e escola) para cada aluno em O.E.R (3º trimestre lançado) ou em risco de O.E.R, com ciência do responsável')}
+    ${modeCard('prof','O.E.R por disciplina (professores)','Uma folha por disciplina com os alunos em O.E.R e em risco, com nível de leitura (PIP Leitura) e indicações das atas do conselho, para entregar a cada professor(a)')}
+    ${modeCard('quadro','Quadro da turma — O.E.R × disciplinas (com adaptação)','Alunos nas linhas e disciplinas nas colunas, com O onde o aluno já está em O.E.R (3º trimestre lançado) e X onde há risco de O.E.R; traz também leitura (PIP Leitura) e indicações em ata do conselho; a coluna de observações mostra adaptação/diagnóstico só para quem tem registro (os demais ficam em branco)')}
   </div></div>`;
 
   if(multi){
@@ -3392,12 +3550,17 @@ function renderReportsTab(){
       <option value="ALL" ${S.tri==='ALL'?'selected':''}>Todos os trimestres (1º, 2º e 3º)</option>
     </select></div></div>`;
 
+  if(S.modo==='lista'){
+    const ck = (k,t)=>`<label class="oer-chip${listaState[k]?' on':''}"><input type="checkbox" class="ls-opt-cb" data-k="${k}" ${listaState[k]?'checked':''}> ${t}</label>`;
+    h += `<div class="rep-card"><h3>Colunas da listagem</h3><div class="rep-row">${ck('oer','Em O.E.R / recuperação final (3º trimestre já lançado)')}${ck('risco','Em risco de O.E.R / recuperação final (3º trimestre sem nota)')}</div>
+      <div class="rep-hint">Só entram alunos que tenham ao menos uma disciplina em O.E.R ou em risco. Marque só uma coluna para uma lista mais enxuta.</div></div>`;
+  }
   if(S.modo==='quadro'){
     const esc = (v,t)=>`<label class="oer-chip${quadroState.escopo===v?' on':''}"><input type="radio" name="qdEscopo" value="${v}" ${quadroState.escopo===v?'checked':''}> ${t}</label>`;
-    h += `<div class="rep-card"><h3>Opções do quadro</h3><div class="rep-row"><b style="font-size:12.5px">Alunos no quadro:</b>${esc('risco','Somente em risco de O.E.R')}${esc('todos','Toda a turma')}${esc('adapt','Somente adaptação ou reforço')}</div>
+    h += `<div class="rep-card"><h3>Opções do quadro</h3><div class="rep-row"><b style="font-size:12.5px">Alunos no quadro:</b>${esc('risco','Somente em O.E.R ou em risco de O.E.R')}${esc('todos','Toda a turma')}${esc('adapt','Somente adaptação ou reforço')}</div>
       <div class="rep-row"><b style="font-size:12.5px">Orientação da folha:</b><label class="oer-chip${quadroState.orient!=='port'?' on':''}"><input type="radio" name="qdOri" value="land" ${quadroState.orient!=='port'?'checked':''}> Paisagem</label><label class="oer-chip${quadroState.orient==='port'?' on':''}"><input type="radio" name="qdOri" value="port" ${quadroState.orient==='port'?'checked':''}> Retrato</label></div>
       <div class="rep-row"><label class="oer-chip${quadroState.aplicada?' on':''}"><input type="checkbox" id="qdAplicada" ${quadroState.aplicada?'checked':''}> Coluna “Adaptação aplicada?” (☐ Sim ☐ Não) para conferência dos alunos com adaptação</label></div>
-      <div class="rep-hint">O X marca a disciplina em risco de O.E.R (soma do 1º+2º trimestres abaixo de 36). A coluna Observações mostra se o aluno tem demanda de adaptação e o diagnóstico cadastrado abaixo.</div></div>`;
+      <div class="rep-hint">O O marca a disciplina em que o aluno já está em O.E.R (3º trimestre lançado, soma abaixo de 60) e o X, a disciplina em risco de O.E.R (3º trimestre sem nota, soma do 1º+2º abaixo de 36). A coluna Observações mostra se o aluno tem demanda de adaptação e o diagnóstico cadastrado abaixo.</div></div>`;
     h += adEditorHtml(S, names);
   } else if(S.modo==='ind'){
     const inc = ['Resumo: frase de leitura, aproveitamento geral e situação nas disciplinas','Gráfico por disciplina, com a média (60%) e a comparação com a turma','Gráfico de evolução ao longo dos trimestres (aluno × turma)','Gráfico dos pontos necessários no 3º trimestre (O.E.R.), quando houver risco','Leitura do trimestre e orientações em linguagem simples','Espaço para o aluno analisar e planejar; observações do professor; ciência do responsável e assinaturas'];
@@ -3454,6 +3617,7 @@ function renderReportsTab(){
   main.querySelectorAll('.rep-disc-cb').forEach(cb=> cb.onchange = chg(()=>{ cb.checked ? S.discOff.delete(cb.value) : S.discOff.add(cb.value); }));
   const tri = document.getElementById('repTri');
   if(tri) tri.onchange = chg(()=>{ S.tri = (tri.value==='auto'||tri.value==='ALL') ? tri.value : Number(tri.value); });
+  main.querySelectorAll('.ls-opt-cb').forEach(cb=> cb.onchange = chg(()=>{ listaState[cb.dataset.k] = cb.checked; }));
   main.querySelectorAll('input[name="qdEscopo"]').forEach(r=> r.onchange = chg(()=>{ quadroState.escopo = r.value; }));
   main.querySelectorAll('input[name="qdOri"]').forEach(r=> r.onchange = chg(()=>{ quadroState.orient = r.value; }));
   const qa = document.getElementById('qdAplicada');
@@ -3530,7 +3694,7 @@ function xlsSheetXml(rows, widths, freeze, cf, hid){
       ? `<c r="${ref}" s="${o.s||0}"><v>${o.v}</v></c>`
       : `<c r="${ref}" s="${o.s||0}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(o.v)}</t></is></c>`;
   }).join('')}</row>`).join('');
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${freeze?(f=>`<sheetViews><sheetView workbookViewId="0"><pane xSplit="2" ySplit="${f}" topLeftCell="C${f+1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>`)(freeze===true?1:freeze):''}${cols}<sheetData>${body}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}${cf?`<conditionalFormatting sqref="${cf}"><cfRule type="expression" dxfId="0" priority="1"><formula>UPPER(LEFT(${cf.split(':')[0]},1))="X"</formula></cfRule></conditionalFormatting>`:''}</worksheet>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${freeze?(f=>`<sheetViews><sheetView workbookViewId="0"><pane xSplit="2" ySplit="${f}" topLeftCell="C${f+1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>`)(freeze===true?1:freeze):''}${cols}<sheetData>${body}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}${cf?`<conditionalFormatting sqref="${cf}"><cfRule type="expression" dxfId="0" priority="1"><formula>OR(UPPER(LEFT(${cf.split(':')[0]},1))="X",UPPER(LEFT(${cf.split(':')[0]},1))="O")</formula></cfRule></conditionalFormatting>`:''}</worksheet>`;
 }
 function xlsxBlob(sheets){ // sheets: [{name, rows, widths}]
   const files = [
@@ -3554,6 +3718,8 @@ function repTurmaRows(cd, className, V, t){
   const st = subs.map(s=>({name:s.name, idx:s.idx, ...repClassSubj(cd, s.idx, t)}));
   const cs = computeStats(cd, t==='ALL' ? undefined : t);
   const risk = computeRetentionRisk(cd).slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const res = computeOerConfirmada(cd).slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const tem3 = tri3Lancado(cd);
   const fbOn = V.has('ficabi'), fbReg = fbOn ? fbLoad() : null, tx = n => fbOn ? rpFbTxt(className, n, fbReg) : '';
   R.push([{v:schoolName(), s:1}]);
   R.push([B('Relatório da turma — '+turma)]);
@@ -3567,7 +3733,8 @@ function repTurmaRows(cd, className, V, t){
     R.push(['Alunos', C(cd.students.length)]);
     R.push(['Aproveitamento médio', P(repClassPct(cd,t))]);
     R.push(['Notas na média (alunos × disciplinas)', P(totN ? totOk/totN*100 : null)]);
-    R.push(['Alunos em risco de O.E.R', C(risk.length)]);
+    R.push(['Alunos em O.E.R (3º trimestre lançado, soma abaixo de 60)', C(res.length)]);
+    R.push(['Alunos em risco de O.E.R (3º trimestre sem nota)', C(risk.length)]);
     R.push(['Alunos em acompanhamento', C(cs.atencao.length)]);
     R.push(['Alunos em destaque', C(cs.destaques70.length)]);
     if(fbOn){ const k = fbCounts([className]); R.push(['Alunos do FICA', C(k.f)]); R.push(['Alunos bi-retidos', C(k.b)]); }
@@ -3602,13 +3769,25 @@ function repTurmaRows(cd, className, V, t){
     R.push([]);
   }
   if(V.has('oer')){
-    R.push([B('Alunos em risco de O.E.R ('+risk.length+')')]);
-    if(risk.length){
-      R.push([H('Aluno'),H('Disciplinas em risco (pontos necessários no 3º trimestre)')]);
-      risk.forEach(r=>R.push([r.name+tx(r.name), r.subjects.map(s=>`${s.name} (${s.precisa}${oerAst(s)})`).join('; ')]));
-      if(oerTemParcial(risk.flatMap(r=>r.subjects))) R.push([OER_ASTERISCO_TXT]);
-    } else R.push(['Nenhum aluno com risco de O.E.R com as notas lançadas.']);
-    R.push([]);
+    if(tem3 || res.length){
+      R.push([B('Alunos em O.E.R — recuperação final ('+res.length+')')]);
+      if(res.length){
+        R.push([H('Aluno'),H('Disciplinas em O.E.R (soma 1º+2º+3º · faltaram para 60)')]);
+        res.forEach(r=>R.push([r.name+tx(r.name), r.subjects.map(s=>`${s.name} (soma ${s.soma}${oerAst(s)} · faltaram ${s.faltam})`).join('; ')]));
+        R.push(['O.E.R = 3º trimestre já lançado e soma do 1º+2º+3º abaixo de 60 pontos (recuperação final).']);
+        if(oerTemParcial(res.flatMap(r=>r.subjects))) R.push([OER_ASTERISCO_TXT]);
+      } else R.push(['Nenhum aluno em O.E.R com as notas lançadas.']);
+      R.push([]);
+    }
+    if(risk.length || !tem3){
+      R.push([B('Alunos em risco de O.E.R ('+risk.length+') — 3º trimestre ainda sem nota')]);
+      if(risk.length){
+        R.push([H('Aluno'),H('Disciplinas em risco (pontos necessários no 3º trimestre)')]);
+        risk.forEach(r=>R.push([r.name+tx(r.name), r.subjects.map(s=>`${s.name} (${s.precisa}${oerAst(s)})`).join('; ')]));
+        if(oerTemParcial(risk.flatMap(r=>r.subjects))) R.push([OER_ASTERISCO_TXT]);
+      } else R.push(['Nenhum aluno com risco de O.E.R com as notas lançadas.']);
+      R.push([]);
+    }
   }
   if(V.has('acomp')){
     const a = cs.atencao;
@@ -3626,14 +3805,16 @@ function repTurmaRows(cd, className, V, t){
     R.push([]);
   }
   if(fbOn){
-    const rk = fbRiscoMap(className);
+    const rk = fbRiscoMap(className), ro = fbOerMap(className);
     const regs = cd.students.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(st=>({st, x:fbGet(fbReg, className, st.name)})).filter(o=>o.x.f||o.x.b);
     R.push([B('Alunos do FICA e bi-retidos ('+regs.length+')')]);
     if(regs.length){
-      R.push([H('Aluno'),H('FICA'),H('Bi-retido'),H('Em risco de O.E.R (disciplinas)')]);
-      regs.forEach(o=>{ const r = rk.get(o.st.name); R.push([o.st.name, o.x.f?'Sim':'', o.x.b?'Sim':'', r ? (o.x.b?'ANTECIPAR RECUPERAÇÃO FINAL — ':'')+r.subjects.map(s=>s.name+(s.parcial?'*':'')).join('; ') : '']); });
+      R.push([H('Aluno'),H('FICA'),H('Bi-retido'),H('Em O.E.R / em risco de O.E.R (disciplinas)')]);
+      regs.forEach(o=>{ const r = rk.get(o.st.name), q = ro.get(o.st.name);
+        const tx2 = [q ? (o.x.b?'BI-RETIDO EM O.E.R — REALIZAR A RECUPERAÇÃO FINAL: ':'EM O.E.R: ')+q.subjects.map(s=>s.name+(s.parcial?'*':'')).join('; ') : '', r ? (o.x.b?'ANTECIPAR RECUPERAÇÃO FINAL — ':'RISCO: ')+r.subjects.map(s=>s.name+(s.parcial?'*':'')).join('; ') : ''].filter(Boolean).join(' | ');
+        R.push([o.st.name, o.x.f?'Sim':'', o.x.b?'Sim':'', tx2]); });
     } else R.push(['Nenhum aluno marcado como FICA ou bi-retido nesta turma.']);
-    R.push(['FICA: elevado número de faltas; reclassificação após as atividades do projeto. Bi-retido: retido em 2025 e que não poderia ser retido em 2026; em risco de O.E.R, a recuperação final deve ser antecipada imediatamente.']);
+    R.push(['FICA: elevado número de faltas; reclassificação após as atividades do projeto. Bi-retido: retido em 2025 e que não poderia ser retido em 2026; em risco de O.E.R, a recuperação final deve ser antecipada imediatamente; já em O.E.R (3º trimestre lançado), deve realizar a recuperação final.']);
     R.push([]);
   }
   R.push([`“% na média” = alunos que atingiram a média (direto ou após recuperação) ÷ alunos com nota lançada. Cores: amarelo = recuperou (ou 40–69%); vermelho = abaixo da média (ou abaixo de 40%). Literatura não é exibida.`]);
@@ -3645,19 +3826,19 @@ function repComparativoRows(names){
   const P = p => (p===null||p===undefined) ? C('–') : {v:Math.round(p), s: p>=70 ? 4 : (p>=40 ? 6 : 7)};
   const subjNames = [];
   names.forEach(n=>currentClasses[n].subjects.forEach(x=>{ if(!isLiteratura(x) && !subjNames.includes(x)) subjNames.push(x); }));
-  const hdr = [H('Turma'),{v:'ALUNOS',s:10},{v:'APROVEITAMENTO MÉDIO',s:10},{v:'EM RISCO DE O.E.R',s:10},...subjNames.map(x=>({v:x.toUpperCase(), s:10}))];
+  const hdr = [H('Turma'),{v:'ALUNOS',s:10},{v:'APROVEITAMENTO MÉDIO',s:10},{v:'EM O.E.R',s:10},{v:'EM RISCO DE O.E.R',s:10},...subjNames.map(x=>({v:x.toUpperCase(), s:10}))];
   hdr.ht = 95;
   const R = [hdr];
   names.forEach(n=>{
     const cd = currentClasses[n], t = repRefTri(cd);
-    R.push([{v:shortTurmaLabel(n),s:11}, C(cd.students.length), P(repClassPct(cd,t)), C(computeRetentionRisk(cd).length),
+    R.push([{v:shortTurmaLabel(n),s:11}, C(cd.students.length), P(repClassPct(cd,t)), C(computeOerConfirmada(cd).length), C(computeRetentionRisk(cd).length),
       ...subjNames.map(sn=>{ const idx = cd.subjects.indexOf(sn); return idx<0 ? C('–') : P(repClassSubj(cd, idx, t).pctOk); })]);
   });
   R.push([]);
   xlsBloco(R, schoolName(), 16);
   xlsBloco(R, 'Comparativo entre as turmas — % de alunos na média por disciplina', 17);
   xlsBloco(R, 'Cores: amarelo = entre 40% e 69%; vermelho = abaixo de 40%. Literatura não é exibida.');
-  return {rows:R, freeze:true, widths:[14,8.5,10,10,...subjNames.map(()=>8.5)]};
+  return {rows:R, freeze:true, widths:[14,8.5,10,10,10,...subjNames.map(()=>8.5)]};
 }
 function repQuadroRows(cd, className){
   cd.meta = cd.meta || {};
@@ -3665,7 +3846,8 @@ function repQuadroRows(cd, className){
   const turma = shortTurmaLabel(className);
   const reg = adLoad();
   const subs = cd.subjects.map((name,idx)=>({name,idx})).filter(s=>!isLiteratura(s.name));
-  const riskBy = {}; computeRetentionRisk(cd).forEach(r=>{ riskBy[r.name] = r; });
+  const riskBy = qdSitMap(cd);   // nome -> {risco:[...], oer:[...], parcial}
+  const nRisc = Object.values(riskBy).filter(r=>r.risco.length).length, nOerT = Object.values(riskBy).filter(r=>r.oer.length).length;
   const comAd = st => adGet(reg, className, st.name).a==='S';
   const comRef = st => !!adGet(reg, className, st.name).r;
   const comEsp = st => comAd(st) || comRef(st);
@@ -3677,90 +3859,103 @@ function repQuadroRows(cd, className){
   const fbReg = fbLoad();
   const temParcial = Object.values(riskBy).some(r=>r.parcial);
   const listados = todos.filter(st=>noEscopo.has(st));
-  const nS = subs.length, N = Math.max(listados.length,1), EXTRA = 5, nLast = 2+N+EXTRA; // EXTRA = linhas em branco no fim para alunos novos
-  // colunas: A Nº · B Aluno · C Leitura · disciplinas · Disc. em risco · [Adaptação aplicada?] · Observações · Indicações em ata
-  const colS = subs.map((_,k)=>xlsCol(3+k)), colD = xlsCol(3+nS);
-  const colA = quadroState.aplicada ? xlsCol(4+nS) : null, colO = xlsCol(4+nS+(quadroState.aplicada?1:0)), colAta = xlsCol(5+nS+(quadroState.aplicada?1:0));
+  const F0 = 4;  // 1ª linha de aluno (1 cabeçalho + 2 linhas de totais)
+  const nS = subs.length, N = Math.max(listados.length,1), EXTRA = 5, nLast = F0-1+N+EXTRA; // EXTRA = linhas em branco no fim para alunos novos
+  // colunas: A Nº · B Aluno · C Leitura · disciplinas · Disc. em O.E.R · Disc. em risco · [Adaptação aplicada?] · Observações · Indicações em ata
+  const colS = subs.map((_,k)=>xlsCol(3+k)), colOE = xlsCol(3+nS), colD = xlsCol(4+nS);
+  const colA = quadroState.aplicada ? xlsCol(5+nS) : null, colO = xlsCol(5+nS+(quadroState.aplicada?1:0)), colAta = xlsCol(6+nS+(quadroState.aplicada?1:0));
   const R = [];
   // 1) Tabela já na primeira linha
-  const hdr = [H('Nº'),H('Aluno'),{v:'LEITURA (PRIORIDADE)', s:10},...subs.map(s=>({v:s.name.toUpperCase(), s:10})),H('Disc. em risco'),...(colA?[H('Adaptação aplicada?')]:[]),H('Observações — adaptação, diagnóstico, FICA e bi-retido'),H('Indicações em ata do conselho')];
+  const hdr = [H('Nº'),H('Aluno'),{v:'LEITURA (PRIORIDADE)', s:10},...subs.map(s=>({v:s.name.toUpperCase(), s:10})),H('Disc. em O.E.R'),H('Disc. em risco'),...(colA?[H('Adaptação aplicada?')]:[]),H('Observações — adaptação, diagnóstico, FICA e bi-retido'),H('Indicações em ata do conselho')];
   hdr.ht = 95; R.push(hdr);
-  // linha de totais logo abaixo dos nomes das disciplinas: soma automática dos X (alunos em O.E.R)
+  // linhas de totais logo abaixo dos nomes das disciplinas: soma automática dos X (risco) e dos O (O.E.R)
   const T = 18, TL = 19, TW = 20;
-  R.push([{v:'',s:T},{v:'Total em O.E.R',s:TL},{v:'',s:T},
-    ...subs.map((s,k)=>({f:`COUNTIF(${colS[k]}3:${colS[k]}${nLast},"X*")`, v:Object.values(riskBy).filter(r=>r.subjects.some(x=>x.name===s.name)).length, s:T})),
-    {f:`COUNTIF(${colD}3:${colD}${nLast},">0")`, v:Object.keys(riskBy).length, s:TW}, ...(colA?[{v:'',s:T}]:[]), {v:'',s:T}, {v:'',s:T}]);
-  const usadoS = subs.map(()=>false); let haObs = false, haApl = false;
+  const porDisc = (s,k) => Object.values(riskBy).filter(r=>r[k].some(x=>x.name===s.name)).length;
+  R.push([{v:'',s:T},{v:'Total em risco de O.E.R (X)',s:TL},{v:'',s:T},
+    ...subs.map((s,k)=>({f:`COUNTIF(${colS[k]}${F0}:${colS[k]}${nLast},"X*")`, v:porDisc(s,'risco'), s:T})),
+    {v:'',s:T},
+    {f:`COUNTIF(${colD}${F0}:${colD}${nLast},">0")`, v:nRisc, s:TW}, ...(colA?[{v:'',s:T}]:[]), {v:'',s:T}, {v:'',s:T}]);
+  R.push([{v:'',s:T},{v:'Total em O.E.R (O)',s:TL},{v:'',s:T},
+    ...subs.map((s,k)=>({f:`COUNTIF(${colS[k]}${F0}:${colS[k]}${nLast},"O*")`, v:porDisc(s,'oer'), s:T})),
+    {f:`COUNTIF(${colOE}${F0}:${colOE}${nLast},">0")`, v:nOerT, s:TW},
+    {v:'',s:T}, ...(colA?[{v:'',s:T}]:[]), {v:'',s:T}, {v:'',s:T}]);
+  let haObs = false, haApl = false;
+  const fOer = rng => `IF(COUNTIF(${rng},"O*")=0,"",COUNTIF(${rng},"O*"))`, fRis = rng => `IF(COUNTIF(${rng},"X*")=0,"",COUNTIF(${rng},"X*"))`;
   listados.forEach((st,i)=>{
-    const r = riskBy[st.name], by = {}; if(r) r.subjects.forEach(s=>{ by[s.name] = s; });
+    const r = riskBy[st.name], by = {}, byO = {};
+    if(r){ r.risco.forEach(s=>{ by[s.name] = s; }); r.oer.forEach(s=>{ byO[s.name] = s; }); }
     const ad = adGet(reg, className, st.name), sim = ad.a==='S';
     const obs = [];
     if(sim) obs.push('◆ ADAPTAÇÃO'+(ad.d ? ' — Diagnóstico: '+ad.d : ' — diagnóstico não informado'));
     if(ad.r) obs.push('▲ REFORÇO');
-    { const fbv = fbGet(fbReg, className, st.name); if(fbv.f) obs.push('● FICA'); if(fbv.b) obs.push('● BI-RETIDO'+(r ? ' — em risco de O.E.R: antecipar a recuperação final imediatamente' : '')); }
-    if(r && r.subjects.some(s=>oerNivel(s.precisa)>=2)) obs.push('Risco elevadíssimo de Recuperação Final (mais de 28 pts no 3º tri)');
+    { const fbv = fbGet(fbReg, className, st.name); if(fbv.f) obs.push('● FICA');
+      if(fbv.b) obs.push('● BI-RETIDO'+(r && r.oer.length ? ' — em O.E.R: realizar a recuperação final' : '')+(r && r.risco.length ? ' — em risco de O.E.R: antecipar a recuperação final imediatamente' : '')); }
+    if(r && r.risco.some(s=>oerNivel(s.precisa)>=2)) obs.push('Risco elevadíssimo de Recuperação Final (mais de 28 pts no 3º tri)');
     const apl = (colA && sim && r) ? '☐ Sim  ☐ Não' : '';
     const la = quadroLeituraAta(className, st.name);
-    const hasX = !!r && subs.some(s=>by[s.name]);
-    subs.forEach((s,k)=>{ if(by[s.name]) usadoS[k] = true; });
     if(obs.length) haObs = true; if(apl) haApl = true;
-    const rn = i+3, rng = `${colS[0]}${rn}:${colS[nS-1]}${rn}`;
+    const rn = i+F0, rng = `${colS[0]}${rn}:${colS[nS-1]}${rn}`;
     const row = [{v:i+1,s:12}, {v:st.name,s:11}, {v:la.leit, s:12},
-      ...subs.map((s,k)=>{ const x = by[s.name];
-        return {v: x ? 'X'+(x.parcial?'*':'') : '', s:12}; }),
-      nS ? {f:`IF(COUNTIF(${rng},"X*")=0,"",COUNTIF(${rng},"X*"))`, v:r ? r.subjects.length : '', s:12} : {v:'',s:12},
+      ...subs.map((s,k)=>{ const x = by[s.name], y = byO[s.name];
+        return {v: y ? 'O'+(y.parcial?'*':'') : (x ? 'X'+(x.parcial?'*':'') : ''), s:12}; }),
+      nS ? {f:fOer(rng), v:(r && r.oer.length) ? r.oer.length : '', s:12} : {v:'',s:12},
+      nS ? {f:fRis(rng), v:(r && r.risco.length) ? r.risco.length : '', s:12} : {v:'',s:12},
       ...(colA ? [{v:apl, s:12}] : []), {v:obs.join(' | '), s:14}, {v:la.ata, s:14}];
     R.push(row);
   });
   if(!listados.length) R.push([{v:'',s:12},{v:'Nenhum aluno nesta seleção.',s:11}]);
-  // linhas extras em branco (visíveis), já cobertas pelos totais, pelo resumo e pela formatação dos X
+  // linhas extras em branco (visíveis), já cobertas pelos totais, pelo resumo e pela formatação dos X/O
   for(let e=0;e<EXTRA;e++){
-    const rn = N+3+e, rng = `${colS[0]}${rn}:${colS[nS-1]}${rn}`;
+    const rn = N+F0+e, rng = `${colS[0]}${rn}:${colS[nS-1]}${rn}`;
     R.push([{v:listados.length+1+e,s:12}, {v:'',s:11}, {v:'',s:12}, ...subs.map(()=>({v:'',s:12})),
-      nS ? {f:`IF(COUNTIF(${rng},"X*")=0,"",COUNTIF(${rng},"X*"))`, v:'', s:12} : {v:'',s:12},
+      nS ? {f:fOer(rng), v:'', s:12} : {v:'',s:12},
+      nS ? {f:fRis(rng), v:'', s:12} : {v:'',s:12},
       ...(colA ? [{v:'',s:12}] : []), {v:'',s:14}, {v:'',s:14}]);
   }
   // 2) Microtexto abaixo da tabela, em bloco de células mescladas na largura da tabela
   R.push([]);
   xlsBloco(R, schoolName(), 16);
-  xlsBloco(R, 'Quadro da turma — risco de O.E.R por disciplina — '+turma, 17);
-  xlsBloco(R, `${effectiveMesAno(cd)} · Alunos na turma: ${cd.students.length} · Em risco de O.E.R: ${Object.keys(riskBy).length} · Com demanda de adaptação: ${cnt.sim} · Em reforço: ${cnt.ref}${cd.meta.professor?' · Prof. de referência: '+cd.meta.professor:''}`);
+  xlsBloco(R, 'Quadro da turma — O.E.R e risco de O.E.R por disciplina — '+turma, 17);
+  xlsBloco(R, `${effectiveMesAno(cd)} · Alunos na turma: ${cd.students.length} · Em O.E.R: ${nOerT} · Em risco de O.E.R: ${nRisc} · Com demanda de adaptação: ${cnt.sim} · Em reforço: ${cnt.ref}${cd.meta.professor?' · Prof. de referência: '+cd.meta.professor:''}`);
   if(repState.msg.trim()) xlsBloco(R, `Recado da coordenação: ${repState.msg.trim().replace(/\s+/g,' ')}`);
   if(prio.length){
-    xlsBloco(R, `ATENÇÃO PRIORITÁRIA — ${prio.length} aluno${prio.length>1?'s':''} com risco de O.E.R e situação especial (adaptação e/ou reforço): confirmar se a adaptação foi aplicada e se o reforço está sendo frequentado`, 17);
-    prio.forEach(st=>xlsBloco(R, `${st.name} [${[comAd(st)?'adaptação':'', comRef(st)?'reforço':''].filter(Boolean).join(' + ')}] (${riskBy[st.name].subjects.map(s=>s.name).join(', ')})`));
+    xlsBloco(R, `ATENÇÃO PRIORITÁRIA — ${prio.length} aluno${prio.length>1?'s':''} em O.E.R ou com risco de O.E.R e situação especial (adaptação e/ou reforço): confirmar se a adaptação foi aplicada e se o reforço está sendo frequentado`, 17);
+    prio.forEach(st=>xlsBloco(R, `${st.name} [${[comAd(st)?'adaptação':'', comRef(st)?'reforço':''].filter(Boolean).join(' + ')}] (${riskBy[st.name].oer.concat(riskBy[st.name].risco).map(s=>s.name).join(', ')})`));
   }
-  xlsBloco(R, 'X = aluno em risco de O.E.R na disciplina (soma do 1º+2º trimestres abaixo de 36; precisaria de mais de 24 pontos no 3º trimestre)'+(temParcial?'. X* = falta a nota do 1º ou do 2º trimestre: o risco pode deixar de existir quando for lançada.':'.'));
+  xlsBloco(R, 'O = aluno EM O.E.R na disciplina (3º trimestre já lançado; soma do 1º+2º+3º abaixo de 60 — recuperação final). X = aluno EM RISCO de O.E.R (3º trimestre ainda sem nota; soma do 1º+2º abaixo de 36, precisaria de mais de 24 pontos no 3º trimestre)'+(temParcial?'. O*/X* = falta a nota do 1º ou do 2º trimestre: a situação pode mudar quando for lançada.':'.'));
   xlsBloco(R, 'Leitura (coluna C) = prioridade de intervenção (PIP Leitura): Alta (maior necessidade), Méd. (= média) e Baixa (menor necessidade); não mede a qualidade da leitura. N.A. = não avaliado; S/ prior. = sem prioridade registrada. Indicações em ata (última coluna) = Atas do Conselho de Classe, com o(s) trimestre(s) entre parênteses; "—" = não foi possível ler o dado no Supabase.');
-  xlsBloco(R, 'FICA = elevado número de faltas (reclassificação após as atividades do projeto). Bi-retido = retido em 2025, que não poderia ser retido em 2026; em risco de O.E.R, a recuperação final deve ser antecipada imediatamente. Ambos aparecem na coluna de observações.');
-  xlsBloco(R, 'A linha "Total em O.E.R" (logo abaixo das disciplinas) e o resumo somam os X automaticamente. A coluna de observações traz adaptação/diagnóstico apenas para chamar a atenção do professor; em branco = aluno sem registro dessa situação. Literatura não é considerada.');
-  xlsBloco(R, 'A tabela lista apenas os alunos do filtro escolhido ('+(quadroState.escopo==='risco'?'somente em risco de O.E.R':quadroState.escopo==='adapt'?'somente adaptação ou reforço':'toda a turma')+'); não há linhas ocultas. As 5 linhas em branco no fim da tabela ficam visíveis para incluir alunos novos: digite o nome, marque X nas disciplinas e a coluna "Disc. em risco", os totais e o Resumo já os contam. Documento de uso interno: contém dados sensíveis de saúde/diagnóstico — não distribuir às famílias nem a outros alunos.');
-  const perSubj = {}; subs.forEach(s=>{ perSubj[s.name] = Object.values(riskBy).filter(r=>r.subjects.some(x=>x.name===s.name)).length; });
-  const info = {cobreRisco:quadroState.escopo!=='adapt', extraFirst:N+3, alunos:cd.students.length, risco:Object.keys(riskBy).length, adapt:cnt.sim, reforco:cnt.ref, prio:prio.length, perSubj, discCol:colD, obsCol:colO, last:nLast, subjCol:Object.fromEntries(subs.map((s,k)=>[s.name,colS[k]])), nameCol:'B'};
+  xlsBloco(R, 'FICA = elevado número de faltas (reclassificação após as atividades do projeto). Bi-retido = retido em 2025, que não poderia ser retido em 2026; em risco de O.E.R, a recuperação final deve ser antecipada imediatamente; já em O.E.R, deve realizar a recuperação final. Ambos aparecem na coluna de observações.');
+  xlsBloco(R, 'As linhas "Total em risco de O.E.R (X)" e "Total em O.E.R (O)" (logo abaixo das disciplinas) e o resumo somam as marcas automaticamente. A coluna de observações traz adaptação/diagnóstico apenas para chamar a atenção do professor; em branco = aluno sem registro dessa situação. Literatura não é considerada.');
+  xlsBloco(R, 'A tabela lista apenas os alunos do filtro escolhido ('+(quadroState.escopo==='risco'?'somente em O.E.R ou em risco de O.E.R':quadroState.escopo==='adapt'?'somente adaptação ou reforço':'toda a turma')+'); não há linhas ocultas. As 5 linhas em branco no fim da tabela ficam visíveis para incluir alunos novos: digite o nome, marque X ou O nas disciplinas e as colunas "Disc. em O.E.R" e "Disc. em risco", os totais e o Resumo já os contam. Documento de uso interno: contém dados sensíveis de saúde/diagnóstico — não distribuir às famílias nem a outros alunos.');
+  const perSubj = {}; subs.forEach(s=>{ perSubj[s.name] = Object.values(riskBy).filter(r=>r.risco.concat(r.oer).some(x=>x.name===s.name)).length; });
+  const info = {cobreRisco:quadroState.escopo!=='adapt', first:F0, extraFirst:N+F0, alunos:cd.students.length, risco:nRisc, oer:nOerT, adapt:cnt.sim, reforco:cnt.ref, prio:prio.length, perSubj, discCol:colD, oerCol:colOE, obsCol:colO, last:nLast, subjCol:Object.fromEntries(subs.map((s,k)=>[s.name,colS[k]])), nameCol:'B'};
   const hid = []; // nenhuma coluna oculta: as linhas extras em branco podem precisar de qualquer disciplina
-  return {rows:R, freeze:2, info, hid, cf:nS ? `${colS[0]}3:${colS[nS-1]}${nLast}` : null, widths:[5,42,8.5,...subs.map(()=>8.5),11,...(colA?[15]:[]),70,46]};
+  return {rows:R, freeze:3, info, hid, cf:nS ? `${colS[0]}${F0}:${colS[nS-1]}${nLast}` : null, widths:[5,42,8.5,...subs.map(()=>8.5),11,11,...(colA?[15]:[]),70,46]};
 }
 // Aba "Resumo": só números, tudo por fórmula a partir das abas das turmas
 function repQuadroResumo(itens){
   const H = v=>({v,s:2}), C = v=>({v,s:12});
   const subjNames = [];
   itens.forEach(it=>Object.keys(it.info.perSubj).forEach(x=>{ if(!subjNames.includes(x)) subjNames.push(x); }));
-  const hdr = [H('Turma'),...['ALUNOS','EM RISCO DE O.E.R','COM ADAPTAÇÃO','EM REFORÇO','PRIORITÁRIOS'].map(v=>({v,s:10})),...subjNames.map(x=>({v:x.toUpperCase(), s:10}))];
+  const hdr = [H('Turma'),...['ALUNOS','EM O.E.R','EM RISCO DE O.E.R','COM ADAPTAÇÃO','EM REFORÇO','PRIORITÁRIOS'].map(v=>({v,s:10})),...subjNames.map(x=>({v:x.toUpperCase(), s:10}))];
   hdr.ht = 95;
   const R = [hdr], q = n => "'"+n.replace(/'/g,"''")+"'";
   itens.forEach(it=>{
-    const i = it.info, a = q(it.aba), rng = c => `${a}!${c}3:${c}${i.last}`, rngX = c => `${a}!${c}${i.extraFirst}:${c}${i.last}`, D = rng(i.discCol), O = rng(i.obsCol), OX = rngX(i.obsCol);
+    const i = it.info, a = q(it.aba), rng = c => `${a}!${c}${i.first}:${c}${i.last}`, rngX = c => `${a}!${c}${i.extraFirst}:${c}${i.last}`, D = rng(i.discCol), E = rng(i.oerCol), O = rng(i.obsCol), OX = rngX(i.obsCol);
     const AD = '"*◆ ADAPTAÇÃO*"', RF = '"*▲ REFORÇO*"';
+    // prioritário = (em O.E.R OU em risco) E (adaptação OU reforço)
+    const prioF = `SUMPRODUCT(--((ISNUMBER(${D})*(${D}>0)+ISNUMBER(${E})*(${E}>0))>0),--((ISNUMBER(SEARCH("◆ ADAPTAÇÃO",${O}))+ISNUMBER(SEARCH("▲ REFORÇO",${O})))>0))`;
     R.push([{v:it.aba,s:11},
       {f:`${i.alunos}+COUNTA(${rngX(i.nameCol)})`, v:i.alunos, s:12},
+      {f: i.cobreRisco ? `COUNTIF(${E},">0")` : `${i.oer}+COUNTIF(${rngX(i.oerCol)},">0")`, v:i.oer, s:12},
       {f: i.cobreRisco ? `COUNTIF(${D},">0")` : `${i.risco}+COUNTIF(${rngX(i.discCol)},">0")`, v:i.risco, s:12},
       {f:`${i.adapt}+COUNTIF(${OX},${AD})`, v:i.adapt, s:12},
       {f:`${i.reforco}+COUNTIF(${OX},${RF})`, v:i.reforco, s:12},
-      {f:`COUNTIFS(${D},">0",${O},${AD})+COUNTIFS(${D},">0",${O},${RF})-COUNTIFS(${D},">0",${O},${AD},${O},${RF})`, v:i.prio, s:12},
-      ...subjNames.map(n=> (n in i.perSubj) ? {f: i.cobreRisco ? `COUNTIF(${rng(i.subjCol[n])},"X*")` : `${i.perSubj[n]}+COUNTIF(${rngX(i.subjCol[n])},"X*")`, v:i.perSubj[n], s:12} : C('–'))]);
+      {f:prioF, v:i.prio, s:12},
+      ...subjNames.map(n=> (n in i.perSubj) ? {f: i.cobreRisco ? `COUNTIF(${rng(i.subjCol[n])},"X*")+COUNTIF(${rng(i.subjCol[n])},"O*")` : `${i.perSubj[n]}+COUNTIF(${rngX(i.subjCol[n])},"X*")+COUNTIF(${rngX(i.subjCol[n])},"O*")`, v:i.perSubj[n], s:12} : C('–'))]);
   });
   const n = itens.length, tot = [{v:'Total',s:3}], soma = [0];
-  for(let c=1;c<6+subjNames.length;c++){
+  for(let c=1;c<7+subjNames.length;c++){
     const col = xlsCol(c), v = R.slice(1).reduce((x,r)=>x+((r[c]&&typeof r[c].v==='number')?r[c].v:0),0);
     soma.push(v); tot.push({f:`SUM(${col}2:${col}${n+1})`, v, s:12});
   }
@@ -3768,10 +3963,10 @@ function repQuadroResumo(itens){
   R.push([]);
   xlsBloco(R, schoolName(), 16);
   xlsBloco(R, 'Resumo — quantidade de alunos por turma', 17);
-  xlsBloco(R, 'Tudo é calculado automaticamente a partir das abas das turmas: ao marcar ou apagar um X, os números se atualizam. Prioritários = alunos em risco de O.E.R que também têm adaptação e/ou reforço. As colunas das disciplinas somam os alunos em O.E.R em cada uma.');
+  xlsBloco(R, 'Tudo é calculado automaticamente a partir das abas das turmas: ao marcar ou apagar um X ou um O, os números se atualizam. Em O.E.R = 3º trimestre já lançado e soma abaixo de 60 (marca O). Em risco de O.E.R = 3º trimestre ainda sem nota (marca X). Prioritários = alunos em O.E.R ou em risco que também têm adaptação e/ou reforço. As colunas das disciplinas somam os alunos com X ou O em cada uma.');
   xlsBloco(R, 'Colunas sem nenhum registro ficam ocultas (selecione ao redor e use "Reexibir" para vê-las).');
-  const hid = []; for(let c=3;c<soma.length;c++) if(!soma[c]) hid.push(c);
-  return {rows:R, freeze:true, hid, widths:[14,8.5,8.5,8.5,8.5,10,...subjNames.map(()=>8.5)]};
+  const hid = []; for(let c=4;c<soma.length;c++) if(!soma[c]) hid.push(c);
+  return {rows:R, freeze:true, hid, widths:[14,8.5,8.5,8.5,8.5,8.5,10,...subjNames.map(()=>8.5)]};
 }
 // Ordem das abas: 6º ano (A–F), 7º ano (A–E), 8º ano... pela série e depois pela letra da turma
 function ordemTurmas(a,b){
@@ -3855,7 +4050,7 @@ function repQuadroPage(cd, className){
   const turma = shortTurmaLabel(className);
   const reg = adLoad();
   const subs = cd.subjects.map((name,idx)=>({name,idx})).filter(s=>!isLiteratura(s.name));
-  const riskBy = {}; computeRetentionRisk(cd).forEach(r=>{ riskBy[r.name] = r; });
+  const riskBy = qdSitMap(cd);   // nome -> {risco:[...], oer:[...], parcial}
   const comAd = st => adGet(reg, className, st.name).a==='S';
   const comRef = st => !!adGet(reg, className, st.name).r;
   const comEsp = st => comAd(st) || comRef(st);
@@ -3864,12 +4059,13 @@ function repQuadroPage(cd, className){
   else if(quadroState.escopo==='adapt') lista = lista.filter(comEsp);
   lista.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
 
-  const totRisco = Object.keys(riskBy).length;
+  const totRisco = Object.values(riskBy).filter(r=>r.risco.length).length, totOer = Object.values(riskBy).filter(r=>r.oer.length).length;
   const prio = cd.students.filter(st=>riskBy[st.name] && comEsp(st)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
   const cnt = adClassCount(className);
   const fbReg = fbLoad(), fbx = st => fbGet(fbReg, className, st.name);
   const nFica = cd.students.filter(st=>fbx(st).f).length, nBi = cd.students.filter(st=>fbx(st).b).length;
-  const antec = cd.students.filter(st=>fbx(st).b && riskBy[st.name]).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+  const antec = cd.students.filter(st=>fbx(st).b && riskBy[st.name] && riskBy[st.name].risco.length).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+  const confBi = cd.students.filter(st=>fbx(st).b && riskBy[st.name] && riskBy[st.name].oer.length).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
   const temParcial = Object.values(riskBy).some(r=>r.parcial);
   const mostrarAplicada = quadroState.aplicada;
   const portrait = quadroState.orient==='port';
@@ -3877,42 +4073,46 @@ function repQuadroPage(cd, className){
   const head = subs.map(s=>`<th class="qd-d"><span>${escHtml(s.name)}</span></th>`).join('');
   const rows = lista.map((st,i)=>{
     const r = riskBy[st.name];
-    const by = {}; if(r) r.subjects.forEach(s=>{ by[s.name] = s; });
+    const by = {}, byO = {}; if(r){ r.risco.forEach(s=>{ by[s.name] = s; }); r.oer.forEach(s=>{ byO[s.name] = s; }); }
     const ad = adGet(reg, className, st.name);
     const sim = ad.a==='S';
-    const cells = subs.map(s=>{ const x = by[s.name]; return x ? `<td class="x">X${x.parcial?'*':''}</td>` : `<td></td>`; }).join('');
+    const cells = subs.map(s=>{ const x = by[s.name], y = byO[s.name]; return y ? `<td class="x o">O${y.parcial?'*':''}</td>` : x ? `<td class="x">X${x.parcial?'*':''}</td>` : `<td></td>`; }).join('');
     let obs;
     if(sim) obs = `<b>◆ ADAPTAÇÃO</b>${ad.d ? ' — <b>Diagnóstico:</b> '+escHtml(ad.d) : ' — <i>diagnóstico não informado</i>'}`;
     else obs = ''; // sem registro de adaptação/diagnóstico = não está nessa situação: coluna em branco
     if(ad.r) obs = (sim ? obs+'<br>' : '') + `<b>▲ REFORÇO</b>`;
-    if(r && r.subjects.some(s=>oerNivel(s.precisa)>=2)) obs += `<div class="qd-elev">${(portrait || subs.length>8) ? (portrait ? 'Risco elevadíssimo de Rec. Final (>28 pts no 3º tri)' : 'Risco elevadíssimo de Rec. Final (>28 pts no 3º)') : 'Risco elevadíssimo de Recuperação Final (mais de 28 pts no 3º tri)'}</div>`;
+    if(r && r.risco.some(s=>oerNivel(s.precisa)>=2)) obs += `<div class="qd-elev">${(portrait || subs.length>8) ? (portrait ? 'Risco elevadíssimo de Rec. Final (>28 pts no 3º tri)' : 'Risco elevadíssimo de Rec. Final (>28 pts no 3º)') : 'Risco elevadíssimo de Recuperação Final (mais de 28 pts no 3º tri)'}</div>`;
     const la = quadroLeituraAta(className, st.name);
     const fb = fbx(st);
     const cls = (sim ? 'ad' : '') + (ad.r ? ' rf' : '') + ((sim||ad.r) && r ? ' pri' : '') + ((fb.f||fb.b) ? ' fbr' : '');
-    return `<tr class="${cls}"><td>${i+1}</td><td class="l nm">${escHtml(st.name)}</td><td class="qd-lt${la.alta?' alta':''}">${escHtml(la.leit)}</td><td class="qd-fb">${fb.f?'<span class="fb-tag f">FICA</span>':''}${fb.b?'<span class="fb-tag b">BI</span>':''}</td>${cells}<td><b>${r ? r.subjects.length : ''}</b></td>${mostrarAplicada ? `<td class="qd-chk">${sim && r ? '☐ Sim<br>☐ Não' : ''}</td>` : ''}${portrait ? `<td class="l qd-obs">${obs}${(la.ata && la.ata!=='—' && la.ata!=='Nenhuma') ? `<div class="qd-ata-in"><b>Ata:</b> ${escHtml(la.ata)}</div>` : ''}</td>` : `<td class="l qd-obs">${obs}</td><td class="l qd-ata">${escHtml(la.ata).replace(/; /g,'<br>')}</td>`}</tr>`;
+    return `<tr class="${cls}"><td>${i+1}</td><td class="l nm">${escHtml(st.name)}</td><td class="qd-lt${la.alta?' alta':''}">${escHtml(la.leit)}</td><td class="qd-fb">${fb.f?'<span class="fb-tag f">FICA</span>':''}${fb.b?'<span class="fb-tag b">BI</span>':''}</td>${cells}<td><b>${r && r.oer.length ? r.oer.length : ''}</b></td><td><b>${r && r.risco.length ? r.risco.length : ''}</b></td>${mostrarAplicada ? `<td class="qd-chk">${sim && r ? '☐ Sim<br>☐ Não' : ''}</td>` : ''}${portrait ? `<td class="l qd-obs">${obs}${(la.ata && la.ata!=='—' && la.ata!=='Nenhuma') ? `<div class="qd-ata-in"><b>Ata:</b> ${escHtml(la.ata)}</div>` : ''}</td>` : `<td class="l qd-obs">${obs}</td><td class="l qd-ata">${escHtml(la.ata).replace(/; /g,'<br>')}</td>`}</tr>`;
   }).join('');
 
   const nSub = subs.length;
   const wS = nSub>13 ? 5.4 : (nSub>10 ? 5.8 : 6.3);
   const colgroup = portrait
-    ? `<colgroup><col style="width:7mm"><col style="width:40mm"><col style="width:10mm"><col style="width:9mm">${subs.map(()=>`<col style="width:${wS}mm">`).join('')}<col style="width:8mm">${mostrarAplicada?'<col style="width:11mm">':''}<col></colgroup>`
-    : `<colgroup><col style="width:7mm"><col style="width:${nSub>8?52:56}mm"><col style="width:11mm"><col style="width:10mm">${subs.map(()=>`<col>`).join('')}<col style="width:11mm">${mostrarAplicada?'<col style="width:13mm">':''}<col style="width:${nSub>8?76:56}mm"><col style="width:${nSub>8?30:46}mm"></colgroup>`;
+    ? `<colgroup><col style="width:7mm"><col style="width:40mm"><col style="width:10mm"><col style="width:9mm">${subs.map(()=>`<col style="width:${wS}mm">`).join('')}<col style="width:7mm"><col style="width:7mm">${mostrarAplicada?'<col style="width:11mm">':''}<col></colgroup>`
+    : `<colgroup><col style="width:7mm"><col style="width:${nSub>8?52:56}mm"><col style="width:11mm"><col style="width:10mm">${subs.map(()=>`<col>`).join('')}<col style="width:9mm"><col style="width:9mm">${mostrarAplicada?'<col style="width:13mm">':''}<col style="width:${nSub>8?76:56}mm"><col style="width:${nSub>8?30:46}mm"></colgroup>`;
   const tabela = lista.length
-    ? `<table class="qd-table">${colgroup}<thead><tr><th>Nº</th><th class="l">Aluno</th><th class="qd-d"><span>Leitura (prioridade)</span></th><th class="qd-d"><span>FICA / Bi-retido</span></th>${head}<th class="qd-d"><span>Disc. em risco</span></th>${mostrarAplicada?'<th class="qd-d"><span>Adaptação aplicada?</span></th>':''}${portrait ? '<th class="l">Observações — adaptação, diagnóstico e indicações em ata do conselho</th>' : '<th class="l">Observações — adaptação e diagnóstico</th><th class="l">Indicações em ata do conselho</th>'}</tr></thead><tbody>${rows}</tbody></table>`
+    ? `<table class="qd-table">${colgroup}<thead><tr><th>Nº</th><th class="l">Aluno</th><th class="qd-d"><span>Leitura (prioridade)</span></th><th class="qd-d"><span>FICA / Bi-retido</span></th>${head}<th class="qd-d"><span>Disc. em O.E.R</span></th><th class="qd-d"><span>Disc. em risco</span></th>${mostrarAplicada?'<th class="qd-d"><span>Adaptação aplicada?</span></th>':''}${portrait ? '<th class="l">Observações — adaptação, diagnóstico e indicações em ata do conselho</th>' : '<th class="l">Observações — adaptação e diagnóstico</th><th class="l">Indicações em ata do conselho</th>'}</tr></thead><tbody>${rows}</tbody></table>`
     : `<div class="rp-ok">Nenhum aluno nesta seleção.</div>`;
 
+  const dsc = st => riskBy[st.name].oer.concat(riskBy[st.name].risco).map(s=>escHtml(s.name)).join(', ');
   const aviso = [];
   if(prio.length){
-    aviso.push(`<div class="qd-prio"><b>ATENÇÃO PRIORITÁRIA — ${prio.length} aluno${prio.length>1?'s':''} com risco de O.E.R <u>e</u> situação especial (adaptação e/ou reforço):</b> confirmar se a adaptação foi aplicada e se o reforço está sendo frequentado e dar atenção especial às atividades de final de ano. ${prio.map(st=>`<span class="qd-pn">${escHtml(st.name)} <small>[${[comAd(st)?'adaptação':'', comRef(st)?'reforço':''].filter(Boolean).join(' + ')}] (${riskBy[st.name].subjects.map(s=>escHtml(s.name)).join(', ')})</small></span>`).join('')}</div>`);
+    aviso.push(`<div class="qd-prio"><b>ATENÇÃO PRIORITÁRIA — ${prio.length} aluno${prio.length>1?'s':''} em O.E.R ou com risco de O.E.R <u>e</u> situação especial (adaptação e/ou reforço):</b> confirmar se a adaptação foi aplicada e se o reforço está sendo frequentado e dar atenção especial às atividades de final de ano. ${prio.map(st=>`<span class="qd-pn">${escHtml(st.name)} <small>[${[comAd(st)?'adaptação':'', comRef(st)?'reforço':''].filter(Boolean).join(' + ')}] (${dsc(st)})</small></span>`).join('')}</div>`);
+  }
+  if(confBi.length){
+    aviso.push(`<div class="qd-prio"><b>BI-RETIDO${confBi.length>1?'S':''} JÁ EM O.E.R — ${confBi.length} aluno${confBi.length>1?'s':''}:</b> 3º trimestre lançado e soma abaixo de 60; realizar a recuperação final. ${confBi.map(st=>`<span class="qd-pn">${escHtml(st.name)} <small>(${riskBy[st.name].oer.map(s=>escHtml(s.name)).join(', ')})</small></span>`).join('')}</div>`);
   }
   if(antec.length){
-    aviso.push(`<div class="qd-prio"><b>BI-RETIDO${antec.length>1?'S':''} EM RISCO DE O.E.R — ${antec.length} aluno${antec.length>1?'s':''}:</b> antecipar a recuperação final imediatamente. ${antec.map(st=>`<span class="qd-pn">${escHtml(st.name)} <small>(${riskBy[st.name].subjects.map(s=>escHtml(s.name)).join(', ')})</small></span>`).join('')}</div>`);
+    aviso.push(`<div class="qd-prio"><b>BI-RETIDO${antec.length>1?'S':''} EM RISCO DE O.E.R — ${antec.length} aluno${antec.length>1?'s':''}:</b> antecipar a recuperação final imediatamente. ${antec.map(st=>`<span class="qd-pn">${escHtml(st.name)} <small>(${riskBy[st.name].risco.map(s=>escHtml(s.name)).join(', ')})</small></span>`).join('')}</div>`);
   }
-  const idTab = `<table class="rp-id"><tr><td><b>Turma:</b> ${escHtml(turma)} <small>(${escHtml(className.split(' - ')[0])})</small></td><td><b>Alunos na turma:</b> ${cd.students.length} · <b>Em risco de O.E.R:</b> ${totRisco} · <b>Com demanda de adaptação:</b> ${cnt.sim} · <b>Em reforço:</b> ${cnt.ref} · <b>FICA:</b> ${nFica} · <b>Bi-retidos:</b> ${nBi}</td></tr>${cd.meta.professor?`<tr><td colspan="2"><b>Prof. de referência:</b> ${escHtml(cd.meta.professor)}</td></tr>`:''}</table>`;
-  const foot = `<div class="rp-foot"><b>FICA</b> = elevado número de faltas (reclassificação após as atividades do projeto); <b>BI</b> = bi-retido (retido em 2025, que não poderia ser retido em 2026) — bi-retido em risco de O.E.R deve ter a recuperação final antecipada imediatamente.<br><b>Leitura</b> (PIP Leitura) = prioridade de intervenção: <b>Alta</b> (maior necessidade), <b>Méd.</b> (= média) e <b>Baixa</b> (menor necessidade); não mede a qualidade da leitura. <b>N.A.</b> = não avaliado; <b>S/ prior.</b> = sem prioridade registrada. <b>Ata:</b> indicações das Atas do Conselho de Classe (trimestre entre parênteses).<br><b>Observações:</b> adaptação/diagnóstico só para atenção do professor; em branco = sem registro. <b>◆ ADAPTAÇÃO</b> e <b>▲ REFORÇO</b> = linha em cinza; <b>barra preta</b> ao lado do número = risco de O.E.R com adaptação e/ou reforço (prioridade). Literatura não é considerada. <b>Uso interno:</b> contém dados sensíveis de saúde/diagnóstico — não distribuir às famílias nem a outros alunos.</div>`;
-  const como = `<div class="qd-how"><b>Como ler:</b> a marca <span class="qd-xm">X</span> indica o <b>aluno em risco de O.E.R naquela disciplina</b> (soma do 1º+2º trimestres abaixo de 36; precisaria de mais de 24 pontos no 3º trimestre)${temParcial?'. <span class="qd-xm">X*</span> = falta a nota do 1º ou do 2º trimestre — o risco pode deixar de existir quando for lançada':''}.</div>`;
-  const body = idTab + rpSec('Quadro da turma — disciplinas em risco de O.E.R', como + aviso.join('') + tabela) + rpMsg() + foot;
-  return rpWrap(rpHeader('Quadro da turma — risco de O.E.R por disciplina', escHtml(turma)+' · '+escHtml(effectiveMesAno(cd))), body)
+  const idTab = `<table class="rp-id"><tr><td><b>Turma:</b> ${escHtml(turma)} <small>(${escHtml(className.split(' - ')[0])})</small></td><td><b>Alunos na turma:</b> ${cd.students.length} · <b>Em O.E.R:</b> ${totOer} · <b>Em risco de O.E.R:</b> ${totRisco} · <b>Com demanda de adaptação:</b> ${cnt.sim} · <b>Em reforço:</b> ${cnt.ref} · <b>FICA:</b> ${nFica} · <b>Bi-retidos:</b> ${nBi}</td></tr>${cd.meta.professor?`<tr><td colspan="2"><b>Prof. de referência:</b> ${escHtml(cd.meta.professor)}</td></tr>`:''}</table>`;
+  const foot = `<div class="rp-foot"><b>FICA</b> = elevado número de faltas (reclassificação após as atividades do projeto); <b>BI</b> = bi-retido (retido em 2025, que não poderia ser retido em 2026) — bi-retido em risco de O.E.R deve ter a recuperação final antecipada imediatamente; bi-retido já em O.E.R deve realizar a recuperação final.<br><b>Leitura</b> (PIP Leitura) = prioridade de intervenção: <b>Alta</b> (maior necessidade), <b>Méd.</b> (= média) e <b>Baixa</b> (menor necessidade); não mede a qualidade da leitura. <b>N.A.</b> = não avaliado; <b>S/ prior.</b> = sem prioridade registrada. <b>Ata:</b> indicações das Atas do Conselho de Classe (trimestre entre parênteses).<br><b>Observações:</b> adaptação/diagnóstico só para atenção do professor; em branco = sem registro. <b>◆ ADAPTAÇÃO</b> e <b>▲ REFORÇO</b> = linha em cinza; <b>barra preta</b> ao lado do número = O.E.R ou risco de O.E.R com adaptação e/ou reforço (prioridade). Literatura não é considerada. <b>Uso interno:</b> contém dados sensíveis de saúde/diagnóstico — não distribuir às famílias nem a outros alunos.</div>`;
+  const como = `<div class="qd-how"><b>Como ler:</b> a marca <span class="qd-om">O</span> indica o <b>aluno em O.E.R naquela disciplina</b> (3º trimestre já lançado; soma do 1º+2º+3º abaixo de 60 — recuperação final). A marca <span class="qd-xm">X</span> indica o <b>aluno em risco de O.E.R</b> (3º trimestre ainda sem nota; soma do 1º+2º abaixo de 36, precisaria de mais de 24 pontos no 3º trimestre)${temParcial?'. <span class="qd-xm">O*</span> / <span class="qd-xm">X*</span> = falta a nota do 1º ou do 2º trimestre — a situação pode mudar quando for lançada':''}.</div>`;
+  const body = idTab + rpSec('Quadro da turma — disciplinas em O.E.R e em risco de O.E.R', como + aviso.join('') + tabela) + rpMsg() + foot;
+  return rpWrap(rpHeader('Quadro da turma — O.E.R e risco de O.E.R por disciplina', escHtml(turma)+' · '+escHtml(effectiveMesAno(cd))), body)
     .replace('<section class="rp-page">', portrait ? '<section class="rp-page rp-qport mf9">' : '<section class="rp-page rp-land mf9">');
 }
 
@@ -4013,7 +4213,7 @@ function adEditorHtml(S, names){
   const sel = (S.quadroEd && currentClasses[S.quadroEd]) ? S.quadroEd : (names.find(n=>S.turmas.has(n)) || names[0]);
   S.quadroEd = sel;
   const cd = currentClasses[sel], reg = adLoad();
-  const riskBy = {}; computeRetentionRisk(cd).forEach(r=>{ riskBy[r.name] = r; });
+  const riskBy = qdSitMap(cd);
   const ord = cd.students.slice().sort((a,b)=>{
     const ra = riskBy[a.name]?0:1, rb = riskBy[b.name]?0:1;
     return ra-rb || a.name.localeCompare(b.name,'pt-BR');
@@ -4022,7 +4222,7 @@ function adEditorHtml(S, names){
   const linhas = ord.map(st=>{
     const x = adGet(reg, sel, st.name), r = riskBy[st.name];
     return `<div class="ad-row${r?' risco':''}" data-nome="${escHtml(st.name.toLowerCase())}">
-      <div class="ad-nm">${escHtml(st.name)}${r?` <span class="ad-badge">O.E.R em ${r.subjects.length}</span>`:''}</div>
+      <div class="ad-nm">${escHtml(st.name)}${r?` <span class="ad-badge">${r.oer.length?'O.E.R em '+r.oer.length:''}${(r.oer.length&&r.risco.length)?' · ':''}${r.risco.length?'risco em '+r.risco.length:''}</span>`:''}</div>
       <select class="tri-select ad-sel" data-n="${escHtml(st.name)}"><option value="" ${x.a===''?'selected':''}>— não informado —</option><option value="S" ${x.a==='S'?'selected':''}>Demanda adaptação</option><option value="N" ${x.a==='N'?'selected':''}>Sem adaptação</option></select>
       <label class="ad-ref"><input type="checkbox" class="ad-rf" data-n="${escHtml(st.name)}" ${x.r?'checked':''}> Reforço</label>
       <input type="text" class="rep-filtro ad-dx" data-n="${escHtml(st.name)}" placeholder="Diagnóstico (ex.: TDAH, TEA, deficiência intelectual…)" value="${escHtml(x.d)}">
@@ -4141,27 +4341,35 @@ function fbRiscoMap(className){
   try{ computeRetentionRisk(currentClasses[className]).forEach(r=> m.set(r.name, r)); }catch(e){}
   return m;
 }
-// Bi-retido em risco de O.E.R / Recuperação Final: a recuperação final deve ser antecipada imediatamente.
+// Alunos já EM O.E.R (3º trimestre lançado, soma < 60): nome -> {subjects:[...]}
+function fbOerMap(className){
+  const m = new Map();
+  try{ computeOerConfirmada(currentClasses[className]).forEach(r=> m.set(r.name, r)); }catch(e){}
+  return m;
+}
+// Bi-retido em risco de O.E.R (3º sem nota): a recuperação final deve ser antecipada imediatamente.
+// Bi-retido já em O.E.R (3º lançado, soma < 60): a recuperação final deve ser realizada (resultado definido).
 function fbCounts(names){
-  const reg = fbLoad(); let f=0, b=0, ambos=0, total=0, ant=0;
+  const reg = fbLoad(); let f=0, b=0, ambos=0, total=0, ant=0, conf=0;
   names.forEach(n=>{
-    const rk = fbRiscoMap(n);
+    const rk = fbRiscoMap(n), ro = fbOerMap(n);
     currentClasses[n].students.forEach(st=>{
       total++; const x = fbGet(reg, n, st.name);
       if(x.f) f++; if(x.b) b++; if(x.f && x.b) ambos++;
       if(x.b && rk.has(st.name)) ant++;
+      if(x.b && ro.has(st.name)) conf++;
     });
   });
-  return {f, b, ambos, total, ant};
+  return {f, b, ambos, total, ant, conf};
 }
 function fbSecTxt(k){
-  return k.f+' FICA · '+k.b+' bi-retido'+(k.b===1?'':'s')+(k.ant?' ('+k.ant+' com recuperação final a antecipar)':'')+' · '+k.total+' alunos';
+  return k.f+' FICA · '+k.b+' bi-retido'+(k.b===1?'':'s')+(k.ant?' ('+k.ant+' com recuperação final a antecipar)':'')+(k.conf?' ('+k.conf+' já em O.E.R: realizar a recuperação final)':'')+' · '+k.total+' alunos';
 }
 function fbSelNames(){ return Object.keys(currentClasses).sort(ordemTurmas).filter(n=>fbState.sel.has(n)); }
 function fbRefreshCounts(){
   const sel = fbSelNames(), c = fbCounts(sel);
   const set = (id, v)=>{ const el = document.getElementById(id); if(el) el.textContent = v; };
-  set('fbTotF', c.f); set('fbTotB', c.b); set('fbTotBoth', c.ambos); set('fbTotAl', c.total); set('fbTotAnt', c.ant);
+  set('fbTotF', c.f); set('fbTotB', c.b); set('fbTotBoth', c.ambos); set('fbTotAl', c.total); set('fbTotAnt', c.ant); set('fbTotConf', c.conf);
   sel.forEach((n,i)=>{ const k = fbCounts([n]); set('fbSec'+i, fbSecTxt(k)); });
 }
 function fbAplicaBusca(){
@@ -4176,12 +4384,12 @@ function fbAplicaBusca(){
   });
 }
 function fbExportCsv(){
-  const reg = fbLoad(), linhas = [['Turma','Aluno','FICA','Bi-retido','Antecipar recuperação final']];
+  const reg = fbLoad(), linhas = [['Turma','Aluno','FICA','Bi-retido','Antecipar recuperação final (risco de O.E.R)','Em O.E.R: realizar recuperação final']];
   fbSelNames().forEach(n=>{
-    const rk = fbRiscoMap(n);
+    const rk = fbRiscoMap(n), ro = fbOerMap(n);
     currentClasses[n].students.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).forEach(st=>{
-      const x = fbGet(reg, n, st.name), r = rk.get(st.name);
-      linhas.push([shortTurmaLabel(n), st.name, x.f?'Sim':'', x.b?'Sim':'', (x.b && r) ? 'Sim — '+r.subjects.map(q=>q.name).join(', ') : '']);
+      const x = fbGet(reg, n, st.name), r = rk.get(st.name), q = ro.get(st.name);
+      linhas.push([shortTurmaLabel(n), st.name, x.f?'Sim':'', x.b?'Sim':'', (x.b && r) ? 'Sim — '+r.subjects.map(z=>z.name).join(', ') : '', (x.b && q) ? 'Sim — '+q.subjects.map(z=>z.name).join(', ') : '']);
     });
   });
   const csv = '\ufeff' + linhas.map(r=> r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
@@ -4213,23 +4421,24 @@ function fbPrint(){
   const reg = fbLoad(), q = normNome(fbState.busca), hoje = new Date().toLocaleDateString('pt-BR');
   let total = 0;
   const pages = sel.map(n=>{
-    const rk = fbRiscoMap(n);
+    const rk = fbRiscoMap(n), ro = fbOerMap(n);
     const alunos = currentClasses[n].students.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
     let seq = 0, nant = 0;
     const rows = alunos.map(st=>{
       const x = fbGet(reg, n, st.name), r = rk.get(st.name); seq++;
       if(!fbPassa(x, r)) return '';
       if(q && normNome(st.name).indexOf(q) < 0) return '';
-      const ant = x.b && r; if(ant) nant++;
-      return `<tr${ant?' class="ant"':''}><td class="n">${seq}</td><td>${escHtml(st.name)}</td><td class="c">${x.f?'✔':''}</td><td class="c">${x.b?'✔':''}</td><td>${ant ? escHtml(r.subjects.map(s=>s.name+(s.parcial?'*':'')).join(', ')) : ''}</td></tr>`;
+      const q = ro.get(st.name), ant = x.b && r, conf = x.b && q; if(ant || conf) nant++;
+      const txt = [conf ? '<b>Em O.E.R — realizar:</b> '+escHtml(q.subjects.map(s=>s.name+(s.parcial?'*':'')).join(', ')) : '', ant ? '<b>Antecipar:</b> '+escHtml(r.subjects.map(s=>s.name+(s.parcial?'*':'')).join(', ')) : ''].filter(Boolean).join('<br>');
+      return `<tr${(ant||conf)?' class="ant"':''}><td class="n">${seq}</td><td>${escHtml(st.name)}</td><td class="c">${x.f?'✔':''}</td><td class="c">${x.b?'✔':''}</td><td>${txt}</td></tr>`;
     }).filter(Boolean);
     if(!rows.length) return '';
     total += rows.length;
     return `<div class="fbp-sec"><div class="fbp-titulo">FICA / Bi-retidos — ${escHtml(shortTurmaLabel(n))}</div>
       <div class="fbp-sub">${escHtml(FB_FILTRO_TXT[fbState.filtro]||'')}${q?' · busca: “'+escHtml(fbState.busca)+'”':''} · ${rows.length} aluno${rows.length===1?'':'s'}${nant?' · '+nant+' com recuperação final a antecipar':''} · emitido em ${hoje}</div>
-      <table class="fbp-table"><thead><tr><th>#</th><th>Aluno</th><th class="c">FICA</th><th class="c">Bi-retido</th><th>Antecipar recuperação final imediatamente (risco de O.E.R)</th></tr></thead>
+      <table class="fbp-table"><thead><tr><th>#</th><th>Aluno</th><th class="c">FICA</th><th class="c">Bi-retido</th><th>Recuperação final: antecipar (risco de O.E.R) / realizar (já em O.E.R)</th></tr></thead>
       <tbody>${rows.join('')}</tbody></table>
-      <div class="fbp-leg"><b>FICA:</b> elevado número de faltas; reclassificação após as atividades do projeto. <b>Bi-retido:</b> retido em 2025 e que não poderia ser retido em 2026. Bi-retido em risco de O.E.R (perigo de Recuperação Final) deve ter a recuperação final antecipada imediatamente.${/\*/.test(rows.join(''))?' * Falta nota no 1º ou 2º trimestre na disciplina.':''}</div></div>`;
+      <div class="fbp-leg"><b>FICA:</b> elevado número de faltas; reclassificação após as atividades do projeto. <b>Bi-retido:</b> retido em 2025 e que não poderia ser retido em 2026. Bi-retido em risco de O.E.R (perigo de Recuperação Final) deve ter a recuperação final antecipada imediatamente; bi-retido já em O.E.R (3º trimestre lançado) deve realizar a recuperação final.${/\*/.test(rows.join(''))?' * Falta nota no 1º ou 2º trimestre na disciplina.':''}</div></div>`;
   }).filter(Boolean);
   if(!total){ alert('Nenhum aluno para imprimir com o filtro e a busca atuais.'); return; }
   runPrintMode('printFicaBiDoc', pages.join(''), 'print-mode-ficabi');
@@ -4249,13 +4458,14 @@ function renderFicaBiTab(){
   const passa = fbPassa;
   const sections = sel.map((n,i)=>{
     const alunos = currentClasses[n].students.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
-    const k = fbCounts([n]), rk = fbRiscoMap(n);
+    const k = fbCounts([n]), rk = fbRiscoMap(n), ro = fbOerMap(n);
     let seq = 0;
     const rows = alunos.map(st=>{
       const x = fbGet(reg, n, st.name); seq++;
-      const r = rk.get(st.name);
+      const r = rk.get(st.name), o = ro.get(st.name);
       if(!passa(x, r)) return '';
-      const alerta = r ? `<div class="fb-alert"${x.b?'':' hidden'}>⚠ <b>Antecipar a recuperação final imediatamente.</b> Bi-retido em risco de O.E.R em ${r.subjects.map(q=>escHtml(q.name)+(q.parcial?'*':'')).join(', ')}.${r.parcial?' <i>(* falta nota no 1º ou 2º trim.)</i>':''}</div>` : '';
+      const alerta = (r ? `<div class="fb-alert"${x.b?'':' hidden'}>⚠ <b>Antecipar a recuperação final imediatamente.</b> Bi-retido em risco de O.E.R em ${r.subjects.map(q=>escHtml(q.name)+(q.parcial?'*':'')).join(', ')}.${r.parcial?' <i>(* falta nota no 1º ou 2º trim.)</i>':''}</div>` : '')
+        + (o ? `<div class="fb-alert"${x.b?'':' hidden'}>⚠ <b>Realizar a recuperação final.</b> Bi-retido já em O.E.R (3º trimestre lançado, soma abaixo de 60) em ${o.subjects.map(q=>escHtml(q.name)+(q.parcial?'*':'')).join(', ')}.${o.parcial?' <i>(* falta nota no 1º ou 2º trim.)</i>':''}</div>` : '');
       return `<tr class="fb-row${x.f?' has-f':''}${x.b?' has-b':''}" data-nome="${escHtml(normNome(st.name))}">
         <td class="fb-num">${seq}</td><td class="l">${escHtml(st.name)}${alerta}</td>
         <td class="fb-c"><input type="checkbox" class="fb-cb f" data-k="f" data-t="${escHtml(n)}" data-n="${escHtml(st.name)}" ${x.f?'checked':''}></td>
@@ -4271,13 +4481,14 @@ function renderFicaBiTab(){
       <div class="hdr-sub">Marque, por aluno, quem está no projeto FICA e quem é bi-retido</div></div></div>
     <div class="fb-defs">
       <div class="fb-def"><b>FICA</b>Alunos com elevado número de faltas. Deverão ser reclassificados, uma vez que realizem as atividades do projeto FICA.</div>
-      <div class="fb-def bi"><b>Bi-retido</b>Alunos que foram retidos em 2025 e que não poderiam ser retidos em 2026.<span class="fb-def-ant"><b style="display:inline;font-size:inherit">Atenção:</b> se o aluno bi-retido estiver em risco de O.E.R (perigo de Recuperação Final), a recuperação final deve ser <b style="display:inline;font-size:inherit">antecipada imediatamente</b>.</span></div>
+      <div class="fb-def bi"><b>Bi-retido</b>Alunos que foram retidos em 2025 e que não poderiam ser retidos em 2026.<span class="fb-def-ant"><b style="display:inline;font-size:inherit">Atenção:</b> se o aluno bi-retido estiver em risco de O.E.R (perigo de Recuperação Final), a recuperação final deve ser <b style="display:inline;font-size:inherit">antecipada imediatamente</b>. Se o 3º trimestre já foi lançado e o aluno ficou em O.E.R, a recuperação final deve ser <b style="display:inline;font-size:inherit">realizada</b>.</span></div>
     </div>
     <div class="fb-sum">
       <div class="fb-pill"><b id="fbTotF">${c.f}</b>no FICA</div>
       <div class="fb-pill"><b id="fbTotB">${c.b}</b>bi-retidos</div>
       <div class="fb-pill"><b id="fbTotBoth">${c.ambos}</b>nas duas situações</div>
       <div class="fb-pill ant"><b id="fbTotAnt">${c.ant}</b>bi-retidos com recuperação final a antecipar</div>
+      <div class="fb-pill ant"><b id="fbTotConf">${c.conf}</b>bi-retidos já em O.E.R (realizar a recuperação final)</div>
       <div class="fb-pill"><b id="fbTotAl">${c.total}</b>alunos listados</div>
     </div>
     <div class="oer-tab-controls" style="margin-top:14px"><span><b>Turmas:</b></span>
@@ -4368,14 +4579,14 @@ function enRender(){const y=document.scrollingElement.scrollTop;renderEnturmTab(
 function enMarc(o,names){
   const sel=enSelNames(),reg=fbLoad(),T=enTurmas(o),q=normNome(enState.busca),f=enState.filtro;
   const secs=sel.map(n=>{
-    const rk=fbRiscoMap(n);let seq=0;
+    const rk=fbRiscoMap(n),ro=fbOerMap(n);let seq=0;
     const rows=currentClasses[n].students.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(st=>{
       seq++;const x=enGetX(o,n,st.name),fb=fbGet(reg,n,st.name);
       if(f==='sem'?x.s:(f!=='todos'&&x.s!==f)) return '';
-      if(enState.ind.size){const has=k=>k==='f'?fb.f:k==='b'?fb.b:rk.has(st.name),ks=[...enState.ind];if(!(enState.indMode==='all'?ks.every(has):ks.some(has))) return '';}
+      if(enState.ind.size){const has=k=>k==='f'?fb.f:k==='b'?fb.b:(rk.has(st.name)||ro.has(st.name)),ks=[...enState.ind];if(!(enState.indMode==='all'?ks.every(has):ks.some(has))) return '';}
       const g=enExp(n,x.s)||enExp(n,'C'),opt=t=>`<option ${t===x.d?'selected':''}>${escHtml(t)}</option>`,
         pri=T.filter(t=>(enParse(t)||{}).g===g),oth=T.filter(t=>(enParse(t)||{}).g!==g),at=`data-t="${escHtml(n)}" data-n="${escHtml(st.name)}"`;
-      const tags=(fb.f?'<span class="en-tag f">FICA</span>':'')+(fb.b?'<span class="en-tag b">Bi-retido</span>':'')+(rk.has(st.name)?'<span class="en-tag r">Risco O.E.R</span>':'')+(x.au?'<span class="en-tag a">automático: 60+ em todas</span>':'');
+      const tags=(fb.f?'<span class="en-tag f">FICA</span>':'')+(fb.b?'<span class="en-tag b">Bi-retido</span>':'')+(ro.has(st.name)?'<span class="en-tag r">O.E.R</span>':'')+(rk.has(st.name)?'<span class="en-tag r">Risco O.E.R</span>':'')+(x.au?'<span class="en-tag a">automático: 60+ em todas</span>':'');
       return `<tr class="fb-row en-row s${x.s}" data-nome="${escHtml(normNome(st.name))}"><td class="fb-num">${seq}</td><td class="l">${escHtml(st.name)}</td><td class="l">${tags}</td>
         <td><select class="tri-select en-s" ${at}><option value="">— definir —</option>${Object.entries(EN_SIT).map(([k,v])=>`<option value="${k}" ${x.s===k?'selected':''}>${v}</option>`).join('')}</select></td>
         <td><select class="tri-select en-d" ${at}><option value="">— a definir —</option><optgroup label="${g}º ano">${pri.map(opt).join('')}</optgroup><optgroup label="Outras turmas">${oth.map(opt).join('')}</optgroup></select></td></tr>`;
@@ -4386,7 +4597,7 @@ function enMarc(o,names){
   }).join('');
   const chips=names.map(n=>`<label class="oer-chip${sel.includes(n)?' on':''}"><input type="checkbox" class="en-turma-cb" value="${escHtml(n)}" ${sel.includes(n)?'checked':''}> ${escHtml(shortTurmaLabel(n))}</label>`).join('');
   const cc=Object.keys(currentClasses).filter(enConcl),aviso=cc.length?`<div class="fb-def" style="margin:0 0 12px"><b>${cc.map(n=>escHtml(shortTurmaLabel(n))).join(', ')} — turma projeto</b>${cc.reduce((a,n)=>a+currentClasses[n].students.length,0)} alunos concluem o Ensino Fundamental este ano e não seguem para a enturmação de 2027 (fora desta lista, da planilha e da ficha).</div>`:'';
-  const indUi=`<div class="oer-tab-controls"><span><b>Indicadores:</b></span>${[['f','FICA'],['b','Bi-retido'],['r','Risco O.E.R']].map(([k,v])=>`<label class="oer-chip${enState.ind.has(k)?' on':''}"><input type="checkbox" class="en-ind-cb" value="${k}" ${enState.ind.has(k)?'checked':''}> ${v}</label>`).join('')}<select id="enIndMode" class="tri-select" title="Com mais de um indicador marcado"><option value="any">Qualquer um dos marcados</option><option value="all" ${enState.indMode==='all'?'selected':''}>Todos os marcados juntos</option></select></div>`;
+  const indUi=`<div class="oer-tab-controls"><span><b>Indicadores:</b></span>${[['f','FICA'],['b','Bi-retido'],['r','O.E.R / risco de O.E.R']].map(([k,v])=>`<label class="oer-chip${enState.ind.has(k)?' on':''}"><input type="checkbox" class="en-ind-cb" value="${k}" ${enState.ind.has(k)?'checked':''}> ${v}</label>`).join('')}<select id="enIndMode" class="tri-select" title="Com mais de um indicador marcado"><option value="any">Qualquer um dos marcados</option><option value="all" ${enState.indMode==='all'?'selected':''}>Todos os marcados juntos</option></select></div>`;
   return `${aviso}<div class="oer-tab-controls"><span><b>Turmas:</b></span><label class="oer-chip all${sel.length===names.length?' on':''}"><input type="checkbox" id="enAllCb" ${sel.length===names.length?'checked':''}> Todas</label>${chips}</div>
     <div class="fb-tools"><input type="text" id="enBusca" class="rep-filtro" style="min-width:220px" placeholder="Buscar aluno…" value="${escHtml(enState.busca)}">
       <select id="enFiltro" class="tri-select"><option value="todos">Mostrar todos</option><option value="sem" ${f==='sem'?'selected':''}>Sem marcação</option>${Object.entries(EN_SIT).map(([k,v])=>`<option value="${k}" ${f===k?'selected':''}>${v}</option>`).join('')}</select>
@@ -4458,14 +4669,14 @@ function renderEnturmTab(){
 function enPrint(filled){
   const o=enLoad(),hoje=new Date().toLocaleDateString('pt-BR'),bx=on=>on?'☒':'☐',sel=enSelNames();
   const reg=fbLoad(),opcoes=Object.values(EN_SIT).join(' · ');
-  const pg=sel.map(n=>{const rk=fbRiscoMap(n);
+  const pg=sel.map(n=>{const rk=fbRiscoMap(n),ro=fbOerMap(n);
     const rows=currentClasses[n].students.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map((st,i)=>{
-      const x=enGetX(o,n,st.name),fb=fbGet(reg,n,st.name),ind=[fb.f?'FICA':'',fb.b?'Bi-retido':'',rk.has(st.name)?'Risco O.E.R':''].filter(Boolean).join(' · ');
+      const x=enGetX(o,n,st.name),fb=fbGet(reg,n,st.name),ind=[fb.f?'FICA':'',fb.b?'Bi-retido':'',ro.has(st.name)?'O.E.R':'',rk.has(st.name)?'Risco O.E.R':''].filter(Boolean).join(' · ');
       return `<tr><td class="n">${i+1}</td><td>${escHtml(st.name)}</td><td style="font-size:9.5px;font-weight:700">${ind}</td><td>${filled&&x.s?EN_SIT[x.s]:''}</td><td>${filled?escHtml(x.d):''}</td></tr>`;}).join('');
     const extra=`<tr><td class="n">${currentClasses[n].students.length+1}</td><td></td><td></td><td></td><td></td></tr>`;  // linha extra: matrícula que o sistema ainda não registrou
     return `<div class="enp-sec"><div class="fbp-titulo">Enturmação 2027 — ${escHtml(shortTurmaLabel(n))}</div><div class="fbp-sub">Escreva a situação final (<b>${opcoes}</b>) e a turma de 2027 · emitido em ${hoje}</div>
       <table class="fbp-table"><thead><tr><th>#</th><th>Aluno</th><th style="width:36mm">Indicadores</th><th style="width:50mm">Situação final</th><th style="width:22mm">Turma 2027</th></tr></thead><tbody>${rows}${extra}</tbody></table>
-      <div class="fbp-leg"><b>FICA:</b> elevado número de faltas. <b>Bi-retido:</b> retido em 2025 e que não poderia ser retido em 2026. <b>Risco O.E.R:</b> risco de recuperação em alguma disciplina.</div></div>`;}).join('');
+      <div class="fbp-leg"><b>FICA:</b> elevado número de faltas. <b>Bi-retido:</b> retido em 2025 e que não poderia ser retido em 2026. <b>O.E.R:</b> 3º trimestre lançado e soma abaixo de 60 em alguma disciplina (recuperação final). <b>Risco O.E.R:</b> 3º trimestre sem nota e risco de recuperação em alguma disciplina.</div></div>`;}).join('');
   const nv=filled?o.novos.filter(z=>z.nome):[],rows=nv.concat(Array.from({length:Math.max(15,25-nv.length)},()=>({nome:'',esc:'',to:'',turma:''})));
   const nova=`<div class="enp-sec"><div class="fbp-titulo">Matrículas novas 2027 (Escola Padre Marzano Matias, cadastro geral, 5º ano…)</div><div class="fbp-sub">emitido em ${hoje}</div><table class="fbp-table"><thead><tr><th>#</th><th>Nome do aluno</th><th>Origem</th><th>Turma de origem</th><th>Turma 2027</th></tr></thead><tbody>${rows.map((z,i)=>`<tr><td class="n">${i+1}</td><td>${escHtml(z.nome)}</td><td>${escHtml(z.esc)}</td><td>${escHtml(z.to)}</td><td>${escHtml(z.turma)}</td></tr>`).join('')}</tbody></table></div>`;
   runPrintMode('printEnturmDoc',pg+nova,'print-mode-enturm');
@@ -4473,24 +4684,24 @@ function enPrint(filled){
 // Listagem para impressão: turmas selecionadas + filtros da tela (situação, indicadores, busca). Uma folha por turma.
 function enPrintFiltrado(){
   const o=enLoad(),reg=fbLoad(),sel=enSelNames(),q=normNome(enState.busca),f=enState.filtro,hoje=new Date().toLocaleDateString('pt-BR');
-  const NI={f:'FICA',b:'Bi-retido',r:'Risco O.E.R'},ks=[...enState.ind];
+  const NI={f:'FICA',b:'Bi-retido',r:'O.E.R / risco de O.E.R'},ks=[...enState.ind];
   const desc=[f==='todos'?'todas as situações':f==='sem'?'sem marcação':EN_SIT[f],
     ks.length?'indicadores: '+ks.map(k=>NI[k]).join(enState.indMode==='all'?' + ':' ou '):'',q?'busca: “'+enState.busca+'”':''].filter(Boolean).join(' · ');
   let total=0;
   const pg=sel.map(n=>{
-    const rk=fbRiscoMap(n);let seq=0;
+    const rk=fbRiscoMap(n),ro=fbOerMap(n);let seq=0;
     const rows=currentClasses[n].students.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(st=>{
       seq++;const x=enGetX(o,n,st.name),fb=fbGet(reg,n,st.name);
       if(f==='sem'?x.s:(f!=='todos'&&x.s!==f)) return '';
-      if(ks.length){const has=k=>k==='f'?fb.f:k==='b'?fb.b:rk.has(st.name);if(!(enState.indMode==='all'?ks.every(has):ks.some(has))) return '';}
+      if(ks.length){const has=k=>k==='f'?fb.f:k==='b'?fb.b:(rk.has(st.name)||ro.has(st.name));if(!(enState.indMode==='all'?ks.every(has):ks.some(has))) return '';}
       if(q&&normNome(st.name).indexOf(q)<0) return '';
-      const ind=[fb.f?'FICA':'',fb.b?'Bi-retido':'',rk.has(st.name)?'Risco O.E.R':''].filter(Boolean).join(' · ');
+      const ind=[fb.f?'FICA':'',fb.b?'Bi-retido':'',ro.has(st.name)?'O.E.R':'',rk.has(st.name)?'Risco O.E.R':''].filter(Boolean).join(' · ');
       return `<tr><td class="n">${seq}</td><td>${escHtml(st.name)}</td><td style="font-size:9.5px;font-weight:700">${ind}</td><td>${x.s?EN_SIT[x.s]:''}</td><td>${escHtml(x.d)}</td></tr>`;
     }).filter(Boolean);
     if(!rows.length) return ''; total+=rows.length;
     return `<div class="enp-sec"><div class="fbp-titulo">Enturmação 2027 — ${escHtml(shortTurmaLabel(n))}</div><div class="fbp-sub">${escHtml(desc)} · ${rows.length} aluno${rows.length===1?'':'s'} · emitido em ${hoje}</div>
       <table class="fbp-table"><thead><tr><th>#</th><th>Aluno</th><th style="width:36mm">Indicadores</th><th style="width:50mm">Situação final</th><th style="width:22mm">Turma 2027</th></tr></thead><tbody>${rows.join('')}</tbody></table>
-      <div class="fbp-leg"><b>FICA:</b> elevado número de faltas. <b>Bi-retido:</b> retido em 2025 e que não poderia ser retido em 2026. <b>Risco O.E.R:</b> risco de recuperação em alguma disciplina.</div></div>`;
+      <div class="fbp-leg"><b>FICA:</b> elevado número de faltas. <b>Bi-retido:</b> retido em 2025 e que não poderia ser retido em 2026. <b>O.E.R:</b> 3º trimestre lançado e soma abaixo de 60 em alguma disciplina (recuperação final). <b>Risco O.E.R:</b> 3º trimestre sem nota e risco de recuperação em alguma disciplina.</div></div>`;
   }).filter(Boolean);
   if(!total){alert('Nenhum aluno para imprimir com os filtros atuais.');return;}
   runPrintMode('printEnturmDoc',pg.join(''),'print-mode-enturm');
@@ -4505,10 +4716,10 @@ function enXlsx(){
   const o=enLoad(),T=enTurmas(o),reg=fbLoad(),H=v=>({v,s:2}),sheets=[],used=new Set(),NT=Math.max(T.length,1)+1;
   const sitF='"'+Object.values(EN_SIT).join(',')+'"',turF=`Listas!$B$2:$B$${NT}`;
   enNames().forEach(n=>{
-    const rk=fbRiscoMap(n),L=shortTurmaLabel(n),st=currentClasses[n].students.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+    const rk=fbRiscoMap(n),ro=fbOerMap(n),L=shortTurmaLabel(n),st=currentClasses[n].students.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
     const rows=[[H('Nº'),H('Aluno'),H('Turma atual'),H('Indicadores'),H('Situação final'),H('Turma 2027')]];
     st.forEach((s,i)=>{const x=enGetX(o,n,s.name),fb=fbGet(reg,n,s.name);
-      rows.push([{v:i+1,s:12},{v:s.name,s:11},{v:L,s:12},{v:[fb.f?'FICA':'',fb.b?'Bi-retido':'',rk.has(s.name)?'Risco O.E.R':''].filter(Boolean).join(' · '),s:11},{v:x.s?EN_SIT[x.s]:'',s:8},{v:x.d,s:8}]);});
+      rows.push([{v:i+1,s:12},{v:s.name,s:11},{v:L,s:12},{v:[fb.f?'FICA':'',fb.b?'Bi-retido':'',ro.has(s.name)?'O.E.R':'',rk.has(s.name)?'Risco O.E.R':''].filter(Boolean).join(' · '),s:11},{v:x.s?EN_SIT[x.s]:'',s:8},{v:x.d,s:8}]);});
     let nm=L.replace(/[\[\]:*?\/\\]/g,'-').slice(0,28)||'Turma';while(used.has(nm.toLowerCase()))nm+='_';used.add(nm.toLowerCase());
     sheets.push({name:nm,xml:enSheetXml(rows,[5,46,12,28,18,14],[{sq:`E2:E${rows.length}`,f:sitF},{sq:`F2:F${rows.length}`,f:turF}])});
   });
