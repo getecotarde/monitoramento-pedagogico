@@ -858,8 +858,8 @@ body{
 }
 
 /* Acompanhamento de lançamentos */
-.andamento-print{font-family:Arial,sans-serif;color:#222;padding:12px}.andamento-print h2{margin:0 0 4px;font-size:20px}.andamento-print>p{margin:4px 0 12px;color:#555}.and-summary{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0;font-weight:700}.and-table-wrap{overflow:auto}.and-table{border-collapse:collapse;width:100%;font-size:12px}.and-table th,.and-table td{border:1px solid #bbb;padding:7px 6px;text-align:center}.and-table thead th{background:#eef1f5;min-width:42px}.and-table th:first-child{text-align:left;min-width:100px}.and-table td{font-size:18px;font-weight:700}.and-done{color:#18834b;background:#e8f5ed}.and-partial{color:#a66a00;background:#fff4d8}.and-open{color:#888;background:#f2f2f2}.and-legend{font-size:11px;margin-top:12px}
-@media print{.andamento-print{padding:0}.andamento-print+.andamento-print{break-before:page;page-break-before:always}.and-table{font-size:9px}.and-table th,.and-table td{padding:5px 3px}}
+.andamento-print{font-family:Arial,sans-serif;color:#222;padding:12px}.andamento-print h2{margin:0 0 4px;font-size:20px}.andamento-print>p{margin:4px 0 12px;color:#555}.and-summary{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0;font-weight:700}.and-table-wrap{overflow:auto}.and-table{border-collapse:collapse;width:100%;font-size:11px}.and-table th,.and-table td{border:1px solid #bbb;padding:6px 4px;text-align:center}.and-table thead th{background:#eef1f5;min-width:28px}.and-table th:first-child{text-align:left;min-width:90px}.and-table td{font-size:16px;font-weight:700}.and-done{color:#18834b;background:#e8f5ed}.and-partial{color:#a66a00;background:#fff4d8}.and-open{background:#fff}.and-open-dot{display:inline-block;width:12px;height:12px;border:2px solid #d62828;border-radius:50%;box-sizing:border-box;vertical-align:middle}.and-subhead{font-size:10px!important;font-weight:700}.and-legend{font-size:11px;margin-top:12px}
+@media print{.andamento-print{padding:0}.and-table{font-size:8px;table-layout:fixed}.and-table th,.and-table td{padding:4px 2px}.and-table th:first-child{min-width:62px}.and-table td{font-size:13px}.and-open-dot{width:10px;height:10px}}
 </style>
 </head>
 <body>
@@ -1623,7 +1623,7 @@ function runPrintMode(docId, html, mode, fit){
 // Quadro A4 (paisagem) por turma: uma linha por aluno, e para cada disciplina uma coluna por
 // trimestre com a nota. Cores claras: amarelo = recuperou, vermelho = abaixo da média.
 function printClassTable(only, subjOk){
-  const names = Array.isArray(only) ? only : (only ? [only] : Object.keys(currentClasses).sort());
+  const names = Array.isArray(only) ? only : (only ? [only] : sortedTurmaNames());
   const cfg = loadGlobalConfig();
   const esc = t => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
   const pages = names.map(className=>{
@@ -1863,7 +1863,7 @@ function saveGlobalConfig(cfg){
 // ---------- UI ----------
 function renderSidebar(){
   const select = document.getElementById('classSelect');
-  const names = Object.keys(currentClasses).sort();
+  const names = sortedTurmaNames();
   document.getElementById('turmaCountLbl').textContent = 'Turmas ('+names.length+')';
   const prevValue = select.value;
   select.innerHTML = '<option value="">— selecionar turma —</option>' +
@@ -1910,23 +1910,58 @@ function renderSidebar(){
   };
 }
 
-// Converte o código completo da turma (ex.: "FRCAA1TA - FUNDAMENTAL - REGULAR - 3° CICLO - 1° ANO")
-// no formato usado no dia a dia (ex.: "7ºA"). Regra: dígito antes do "T" indica o ano —
-// 1T = 7º ano, 2T = 8º ano, 3T = 6º ano — e a letra logo após identifica a turma (A, B, C...).
-// Se o padrão não for reconhecido, mantém o nome original como fallback.
-const GRADE_BY_T_DIGIT = { '1':'7º', '2':'8º', '3':'6º' };
+// Identifica a turma considerando o ciclo e o ano dentro do ciclo.
+// Cada ciclo tem três anos: 1º ciclo = 1º–3º; 2º ciclo = 4º–6º;
+// 3º ciclo = 7º–9º. A letra final do código identifica a turma.
+// Os códigos podem se repetir entre ciclos; por isso, os metadados do nome completo
+// (ciclo + ano) têm prioridade sobre qualquer interpretação isolada do código.
+function turmaInfoFromName(name){
+  if(!name) return null;
+  const full = String(name);
+  const code = full.split(' - ')[0].trim();
+  const cicloMatch = full.match(/([1-3])\\s*[º°o]?\\s*CICLO\\b/i);
+  const anoMatch = full.match(/([1-3])\\s*[º°o]?\\s*ANO\\b/i);
+  const letterMatch = code.match(/([A-Za-z])$/);
+  if(cicloMatch && anoMatch && letterMatch){
+    const ciclo = Number(cicloMatch[1]);
+    const anoNoCiclo = Number(anoMatch[1]);
+    return { grade:(ciclo-1)*3+anoNoCiclo, letter:letterMatch[1].toUpperCase(), ciclo, anoNoCiclo };
+  }
+  // Compatibilidade com nomes/códigos antigos que não trazem ciclo e ano por extenso.
+  const m5 = code.match(/^FRCPA2[A-Za-z]([A-Za-z])$/i);
+  if(m5) return {grade:5, letter:m5[1].toUpperCase()};
+  const legacy = code.match(/([1-3])T([A-Za-z])$/i);
+  if(legacy){
+    const legacyGrade = {'1':7,'2':8,'3':6}[legacy[1]];
+    return {grade:legacyGrade, letter:legacy[2].toUpperCase()};
+  }
+  return null;
+}
 function shortTurmaLabel(name){
   if(!name) return name;
-  const code = name.split(' - ')[0].trim();
-  // Anos iniciais (código FRCPA...): FRCPA2MA = 5ºA, FRCPA2TB = 5ºB, FRCPA2TC = 5ºC. Vem ANTES da regra dos anos finais (2T = 8º).
-  const m5 = code.match(/^FRCPA\d[A-Za-z]([A-Za-z])$/i);
-  if(m5) return '5º' + m5[1].toUpperCase();
-  const m = code.match(/([1-3])T([A-Za-z])$/i);
-  if(m){
-    const grade = GRADE_BY_T_DIGIT[m[1]];
-    if(grade) return grade + m[2].toUpperCase();
-  }
-  return name;
+  const info = turmaInfoFromName(name);
+  return info ? `${info.grade}º${info.letter}` : name;
+}
+// Ordena as turmas pelo ano escolar (menor para maior) e, dentro do ano,
+// pela letra da turma (A, B, C...). Assim, 5ºA–5ºC aparecem antes de 6ºA–6ºC,
+// independentemente da ordem alfabética do nome/código completo.
+function turmaSortKey(name){
+  const info = turmaInfoFromName(name);
+  if(info && Number.isFinite(info.grade)) return {grade:info.grade, letter:info.letter||''};
+  // Fallback: usa o rótulo visível (ex.: "6ºF") quando o código não
+  // contém ciclo/ano em formato reconhecido pela regra principal.
+  const label = String(shortTurmaLabel(name)||name||'').trim();
+  const m = label.match(/(?:^|\\D)(\\d{1,2})\\s*º?\\s*[-º°]?\\s*([A-Za-z])(?:\\b|$)/i);
+  if(m) return {grade:Number(m[1]), letter:m[2].toUpperCase()};
+  return {grade:Number.MAX_SAFE_INTEGER, letter:''};
+}
+function compararTurmas(a,b){
+  const collator = new Intl.Collator('pt-BR', {numeric:true, sensitivity:'base'});
+  const ka=turmaSortKey(a), kb=turmaSortKey(b);
+  return ka.grade-kb.grade || collator.compare(ka.letter,kb.letter) || collator.compare(shortTurmaLabel(a),shortTurmaLabel(b)) || collator.compare(a,b);
+}
+function sortedTurmaNames(){
+  return Object.keys(currentClasses).sort(compararTurmas);
 }
 function pct(a,b){ return b>0 ? Math.round((a/b)*100) : null; }
 function statusClass(p){ if(p===null) return 'na'; if(p>=70) return 'ok'; if(p>=40) return 'mid'; return 'bad'; }
@@ -1936,11 +1971,11 @@ function statusClass(p){ if(p===null) return 'na'; if(p>=70) return 'ok'; if(p>=
 let oerTurma = null;
 let oerSel = new Set();
 function oerSelectedNames(){
-  return Object.keys(currentClasses).sort().filter(n=>oerSel.has(n));
+  return sortedTurmaNames().filter(n=>oerSel.has(n));
 }
 function renderOerTab(){
   const main = document.getElementById('main');
-  const names = Object.keys(currentClasses).sort();
+  const names = sortedTurmaNames();
   if(names.length===0){
     main.innerHTML = `<div class="empty"><h2>Nenhuma turma carregada</h2><p>Envie ao menos um PDF para ver os alunos em risco de O.E.R.</p></div>`;
     return;
@@ -2175,7 +2210,7 @@ function effectiveMesAno(cd){
 let overviewTri = 'ALL'; // 0/1/2 = trimestre específico; 'ALL' = acumulado (Total Anual)
 function renderOverview(){
   const main = document.getElementById('main');
-  const names = Object.keys(currentClasses).sort();
+  const names = sortedTurmaNames();
   if(names.length===0){
     main.innerHTML = `<div class="empty"><h2>Nenhuma turma carregada</h2><p>Envie ao menos um PDF para ver a visão geral.</p></div>`;
     return;
@@ -2186,7 +2221,7 @@ function renderOverview(){
   if(overviewTri!=='ALL' && !triAvail.includes(overviewTri)) overviewTri = 'ALL';
   const tri = overviewTri;
   const triTxt = tri==='ALL' ? 'Acumulado (Total Anual)' : (tri+1)+'º trimestre';
-  let html = `<div class="hdr"><h1>Visão geral — todas as turmas</h1><div class="hdr-actions"><button class="print-btn" onclick="abrirRelatorios(Object.keys(currentClasses).sort())">📑 Gerar relatórios — todas as turmas</button></div></div>`;
+  let html = `<div class="hdr"><h1>Visão geral — todas as turmas</h1><div class="hdr-actions"><button class="print-btn" onclick="abrirRelatorios(sortedTurmaNames())">📑 Gerar relatórios — todas as turmas</button></div></div>`;
   html += `<div class="tri-filter-bar"><label>Trimestre: <select id="ovTriSelect" class="tri-select">${triAvail.map(i=>`<option value="${i}" ${tri===i?'selected':''}>${i+1}º trimestre</option>`).join('')}<option value="ALL" ${tri==='ALL'?'selected':''}>Acumulado (Total Anual)</option></select></label><span class="tri-filter-hint">Vale para toda a Visão geral</span></div>`;
   html += `<div class="section-title">${tri==='ALL' ? 'Aprovação final (%)' : 'Aprovação no trimestre (%)'} por turma e disciplina — ${triTxt}</div>`;
   html += `<table class="overview-table"><thead><tr><th>Turma</th>${[...allSubjects].map(s=>`<th>${s}</th>`).join('')}</tr></thead><tbody>`;
@@ -2263,14 +2298,13 @@ function turmaApprovalPct(cd){
   return pct(pass, total);
 }
 
-// Deduz o ano (6º/7º/8º) de uma turma a partir do mesmo padrão usado em shortTurmaLabel.
+// Deduz o ano escolar considerando ciclo + ano dentro do ciclo.
 function turmaGradeNumber(name){
-  if(!name) return null;
-  const code = name.split(' - ')[0].trim();
-  if(/^FRCPA\d[A-Za-z][A-Za-z]$/i.test(code)) return 5;
-  const m = code.match(/([1-3])T([A-Za-z])$/i);
-  if(!m) return null;
-  return m[1]==='1' ? 7 : m[1]==='2' ? 8 : m[1]==='3' ? 6 : null;
+  const info = turmaInfoFromName(name);
+  if(info) return info.grade;
+  const label = shortTurmaLabel(name);
+  const m = String(label||'').match(/^(\\d+)º/);
+  return m ? Number(m[1]) : null;
 }
 // Média (%) do aproveitamento da nota total de um trimestre específico, considerando
 // todos os alunos e disciplinas (exceto Literatura) de uma turma.
@@ -2323,7 +2357,7 @@ function setupMethodologyPopovers(){
 
 function renderDashboard(){
   const main = document.getElementById('main');
-  const names = Object.keys(currentClasses).sort();
+  const names = sortedTurmaNames();
   if(names.length===0){
     main.innerHTML = `<div class="empty"><h2>Nenhuma turma carregada</h2><p>Envie ao menos um PDF para ver o dashboard.</p></div>`;
     return;
@@ -3197,12 +3231,12 @@ function repBuild(){
   const S = repState, V = repCurrentVars();
   if(!V.size){ alert('Marque ao menos uma variável para o relatório.'); return null; }
   if(S.modo==='quadro'){
-    const names = Object.keys(currentClasses).sort().filter(n=>S.turmas.has(n));
+    const names = sortedTurmaNames().filter(n=>S.turmas.has(n));
     if(!names.length){ alert('Selecione ao menos uma turma.'); return null; }
     return names.map(n=>repQuadroPage(currentClasses[n], n)).join('');
   }
   if(S.modo==='turma'){
-    const names = Object.keys(currentClasses).sort().filter(n=>S.turmas.has(n));
+    const names = sortedTurmaNames().filter(n=>S.turmas.has(n));
     if(!names.length){ alert('Selecione ao menos uma turma.'); return null; }
     let html = names.map(n=>repTurmaPage(currentClasses[n], n, V, repRefTri(currentClasses[n]))).join('');
     if(V.has('comparativo') && names.length>1) html += repComparativoPage(names, V);
@@ -3230,35 +3264,40 @@ function repDiscNomes(nomes){
   return [...s].sort((a,b)=>a.localeCompare(b));
 }
 function andamentoHtml(nomes, tri, imprimir=false){
-  if(tri==='ALL') return [0,1,2].map((t)=>andamentoHtml(nomes,t,imprimir)).join('');
-  const idx = Number(tri);
+  // Garante a mesma ordem da tela também na pré-visualização e na impressão.
+  nomes = nomes.slice().sort(compararTurmas);
+  const todos = tri==='ALL';
+  const trimestres = todos ? [0,1,2] : [Number(tri)];
   const dis = repDiscNomes(nomes);
   let complete=0, partial=0, open=0;
+  const statusCell = (cd, disciplina, idx) => {
+    const si=cd.subjects.indexOf(disciplina);
+    if(si<0){ open++; return '<td class="and-open" title="Disciplina não cadastrada nesta turma"><span class="and-open-dot" aria-label="Em aberto"></span></td>'; }
+    const vals=cd.students.map(st=>st.subjects[si]||{});
+    const has=vals.filter(v=>!isEmpty(v['n'+(idx+1)])).length;
+    const need=vals.filter(v=>!isEmpty(v['n'+(idx+1)]) && Number(v['n'+(idx+1)])<TRI_PASS[idx]);
+    const rec=need.filter(v=>!isEmpty(v['r'+(idx+1)]) && v['r'+(idx+1)]!=='X').length;
+    let status, tip, icon;
+    if(has===0){status='open';tip='Nenhuma nota lançada';icon='<span class="and-open-dot" aria-label="Em aberto"></span>';open++;}
+    else if(has===cd.students.length && rec===need.length){status='done';tip='Notas e recuperações necessárias lançadas';icon='✓';complete++;}
+    else {status='partial';tip=`${has}/${cd.students.length} notas; ${rec}/${need.length} recuperações necessárias`;icon='◐';partial++;}
+    return `<td class="and-${status}" title="${tip}">${icon}</td>`;
+  };
   const rows = nomes.map(nome=>{
     const cd=currentClasses[nome];
-    const cells=dis.map(d=>{
-      const si=cd.subjects.indexOf(d);
-      if(si<0) return '<td class="and-open">○</td>';
-      const vals=cd.students.map(st=>st.subjects[si]||{});
-      const has=vals.filter(v=>!isEmpty(v['n'+(idx+1)])).length;
-      const need=vals.filter(v=>!isEmpty(v['n'+(idx+1)]) && Number(v['n'+(idx+1)])<TRI_PASS[idx]);
-      const rec=need.filter(v=>!isEmpty(v['r'+(idx+1)]) && v['r'+(idx+1)]!=='X').length;
-      let status, tip;
-      if(has===0){status='open';tip='Nenhuma nota lançada';open++;}
-      else if(has===cd.students.length && rec===need.length){status='done';tip='Notas e recuperações necessárias lançadas';complete++;}
-      else {status='partial';tip=`${has}/${cd.students.length} notas; ${rec}/${need.length} recuperações necessárias`;partial++;}
-      const icon=status==='done'?'✓':status==='partial'?'◐':'○';
-      return `<td class="and-${status}" title="${tip}">${icon}</td>`;
-    }).join('');
+    const cells=dis.map(d=>trimestres.map(t=>statusCell(cd,d,t)).join('')).join('');
     return `<tr><th>${escHtml(shortTurmaLabel(nome))}</th>${cells}</tr>`;
   }).join('');
-  const title=`Acompanhamento de lançamentos — ${idx+1}º trimestre`;
-  return `<div class="andamento-print"><h2>${title}</h2><p>Conferência por turma e disciplina</p><div class="and-summary"><span>✓ ${complete} completos</span><span>◐ ${partial} parciais</span><span>○ ${open} em aberto</span></div><div class="and-table-wrap"><table class="and-table"><thead><tr><th>Turma</th>${dis.map(d=>`<th>${escHtml(d)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><p class="and-legend"><b>Legenda:</b> ✓ Completo — todas as notas e recuperações necessárias lançadas · ◐ Parcial — há lançamentos pendentes · ○ Em aberto — nenhuma nota lançada.</p></div>`;
+  const heads = todos
+    ? `<tr><th rowspan="2">Turma</th>${dis.map(d=>`<th colspan="3">${escHtml(d)}</th>`).join('')}</tr><tr>${dis.map(()=>trimestres.map(t=>`<th class="and-subhead">${t+1}º tri.</th>`).join('')).join('')}</tr>`
+    : `<tr><th>Turma</th>${dis.map(d=>`<th>${escHtml(d)}</th>`).join('')}</tr>`;
+  const title=todos?'Acompanhamento de lançamentos — 1º, 2º e 3º trimestres':`Acompanhamento de lançamentos — ${trimestres[0]+1}º trimestre`;
+  return `<div class="andamento-print"><h2>${title}</h2><p>Conferência por turma e disciplina</p><div class="and-summary"><span>✓ ${complete} completos</span><span>◐ ${partial} parciais</span><span><i class="and-open-dot"></i> ${open} em aberto</span></div><div class="and-table-wrap"><table class="and-table"><thead>${heads}</thead><tbody>${rows}</tbody></table></div><p class="and-legend"><b>Legenda:</b> ✓ Completo — todas as notas e recuperações necessárias lançadas · ◐ Parcial — há lançamentos pendentes · <i class="and-open-dot"></i> Em aberto — nenhuma nota lançada ou disciplina não cadastrada.</p></div>`;
 }
 async function repPrint(){
-  if(repState.modo==='andamento'){ const nomes=Object.keys(currentClasses).sort().filter(n=>repState.turmas.has(n)); if(!nomes.length){alert('Selecione ao menos uma turma.');return;} const tri=repState.tri==='auto'?Math.max(0,...[0,1,2].filter(i=>nomes.some(n=>triHasData(currentClasses[n],i)))):repState.tri; runPrintMode('printReportDoc', andamentoHtml(nomes,tri), 'print-mode-report'); return; }
+  if(repState.modo==='andamento'){ const nomes=sortedTurmaNames().filter(n=>repState.turmas.has(n)); if(!nomes.length){alert('Selecione ao menos uma turma.');return;} const tri=repState.tri==='auto'?Math.max(0,...[0,1,2].filter(i=>nomes.some(n=>triHasData(currentClasses[n],i)))):repState.tri; runPrintMode('printReportDoc', andamentoHtml(nomes,tri), 'print-mode-report'); return; }
   if(REP_DIRETOS[repState.modo]){
-    const nomes = Object.keys(currentClasses).sort().filter(n=>repState.turmas.has(n));
+    const nomes = sortedTurmaNames().filter(n=>repState.turmas.has(n));
     if(!nomes.length){ alert('Selecione ao menos uma turma.'); return; }
     let ok = null;
     if(repState.modo==='prof' || repState.modo==='notas'){
@@ -3292,7 +3331,7 @@ function repLogoUpload(file){
 
 function renderReportsTab(){
   const main = document.getElementById('main');
-  const names = Object.keys(currentClasses).sort();
+  const names = sortedTurmaNames();
   if(!names.length){
     main.innerHTML = `<div class="empty"><h2>Nenhuma turma carregada</h2><p>Envie ao menos um PDF para gerar relatórios.</p></div>`;
     return;
@@ -3440,7 +3479,7 @@ function renderReportsTab(){
   document.getElementById('repLogoReset').onclick = ()=>{ const c = loadGlobalConfig(); delete c.logo; saveGlobalConfig(c); S.preview = null; renderReportsTab(); };
   document.getElementById('repHdrBox').ontoggle = e=>{ S.hdrOpen = e.target.open; };
   document.getElementById('repMsg').oninput = e=>{ S.msg = e.target.value; };
-  const pvb = document.getElementById('repPreviewBtn'); if(pvb) pvb.onclick = ()=>{ if(S.modo==='andamento'){ const ns=Object.keys(currentClasses).sort().filter(n=>S.turmas.has(n)); const tr=S.tri==='auto'?Math.max(0,...[0,1,2].filter(i=>ns.some(n=>triHasData(currentClasses[n],i)))):S.tri; document.getElementById('repPreview').innerHTML=andamentoHtml(ns,tr); S.preview=null; } else repPreview(); };
+  const pvb = document.getElementById('repPreviewBtn'); if(pvb) pvb.onclick = ()=>{ if(S.modo==='andamento'){ const ns=sortedTurmaNames().filter(n=>S.turmas.has(n)); const tr=S.tri==='auto'?Math.max(0,...[0,1,2].filter(i=>ns.some(n=>triHasData(currentClasses[n],i)))):S.tri; document.getElementById('repPreview').innerHTML=andamentoHtml(ns,tr); S.preview=null; } else repPreview(); };
   document.getElementById('repPrintBtn').onclick = repPrint;
   const xlb = document.getElementById('repXlsBtn'); if(xlb) xlb.onclick = repXlsx;
 }
@@ -3736,9 +3775,7 @@ function repQuadroResumo(itens){
 }
 // Ordem das abas: 6º ano (A–F), 7º ano (A–E), 8º ano... pela série e depois pela letra da turma
 function ordemTurmas(a,b){
-  const la = shortTurmaLabel(a), lb = shortTurmaLabel(b);
-  const na = parseInt((la.match(/\d+/)||[99])[0],10), nb = parseInt((lb.match(/\d+/)||[99])[0],10);
-  return na-nb || la.localeCompare(lb,'pt-BR',{numeric:true});
+  return compararTurmas(a,b);
 }
 async function repXlsx(){
   const S = repState, V = repCurrentVars(), quadro = S.modo==='quadro';
@@ -4070,7 +4107,7 @@ function adBindEditor(main, S, names){
   }catch(e){ currentClasses = {}; }
   statusMsg(Object.keys(currentClasses).length ? Object.keys(currentClasses).length+' turma(s) carregada(s).' : '');
   renderSidebar();
-  if(Object.keys(currentClasses).length) { activeClass = Object.keys(currentClasses).sort()[0]; }
+  if(Object.keys(currentClasses).length) { activeClass = sortedTurmaNames()[0]; }
   renderMain();
 })();
 
