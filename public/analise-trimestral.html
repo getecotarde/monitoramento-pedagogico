@@ -856,6 +856,10 @@ body{
   .enp-sec:last-child{ break-after:auto; page-break-after:auto; }
   .enp-sec .fbp-table td{ height:7mm; }
 }
+
+/* Acompanhamento de lançamentos */
+.andamento-print{font-family:Arial,sans-serif;color:#222;padding:12px}.andamento-print h2{margin:0 0 4px;font-size:20px}.andamento-print>p{margin:4px 0 12px;color:#555}.and-summary{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0;font-weight:700}.and-table-wrap{overflow:auto}.and-table{border-collapse:collapse;width:100%;font-size:12px}.and-table th,.and-table td{border:1px solid #bbb;padding:7px 6px;text-align:center}.and-table thead th{background:#eef1f5;min-width:42px}.and-table th:first-child{text-align:left;min-width:100px}.and-table td{font-size:18px;font-weight:700}.and-done{color:#18834b;background:#e8f5ed}.and-partial{color:#a66a00;background:#fff4d8}.and-open{color:#888;background:#f2f2f2}.and-legend{font-size:11px;margin-top:12px}
+@media print{.andamento-print{padding:0}.andamento-print+.andamento-print{break-before:page;page-break-before:always}.and-table{font-size:9px}.and-table th,.and-table td{padding:5px 3px}}
 </style>
 </head>
 <body>
@@ -1045,9 +1049,43 @@ function findSavedClassKey(name){
   const norm = name.trim().toLowerCase();
   return Object.keys(currentClasses).find(n=>n.trim().toLowerCase()===norm) || null;
 }
+// Código da turma = trecho antes do primeiro " - "
+// (ex.: "FRCAA1TA - FUNDAMENTAL - REGULAR - 3° CICLO - 1° ANO" -> "FRCAA1TA").
+function classCode(name){ return (name||'').split(' - ')[0].trim(); }
+function classCodeNorm(name){ return normTurma(classCode(name)); }
+// Procura, entre as turmas já cadastradas, a que corresponde ao nome/código vindo do PDF.
+// Ordem de checagem:
+//  1) nome idêntico (comportamento anterior);
+//  2) MESMO CÓDIGO — usa o campo "codigo" gravado na turma; em turmas antigas (sem o campo),
+//     deduz o código a partir do próprio nome salvo;
+//  3) turmas antigas que foram renomeadas à mão para o rótulo curto (ex.: "7ºA") e não têm
+//     "codigo" gravado — casa pelo rótulo curto do código do PDF.
+// Retorna a chave (nome salvo) da turma, ou null se for uma turma nova.
+function findSavedClassByCode(name){
+  const exact = findSavedClassKey(name);
+  if(exact) return exact;
+  const code = classCodeNorm(name);
+  if(!code) return null;
+  const keys = Object.keys(currentClasses);
+  const byCode = keys.find(k=>{
+    const cd = currentClasses[k];
+    const salvo = (cd && cd.codigo) ? normTurma(cd.codigo) : classCodeNorm(k);
+    return salvo === code;
+  });
+  if(byCode) return byCode;
+  const curto = shortTurmaLabel(name);
+  if(curto && curto!==name){
+    const cn = normTurma(curto);
+    return keys.find(k=>{
+      const cd = currentClasses[k];
+      return !(cd && cd.codigo) && shortTurmaLabel(k)===k && normTurma(k)===cn;
+    }) || null;
+  }
+  return null;
+}
 function existsInQueue(name){
-  const norm = name.trim().toLowerCase();
-  return reviewQueue.some(p=>p.className.trim().toLowerCase()===norm);
+  const cod = classCodeNorm(name);
+  return reviewQueue.some(p=>classCodeNorm(p.className)===cod);
 }
 
 function statusMsg(t){ document.getElementById('statusLine').textContent = t; }
@@ -2518,7 +2556,7 @@ document.getElementById('fileInput').addEventListener('change', async (e)=>{
         }
         // Turma já salva anteriormente: NÃO ignora — entra na fila marcada como atualização,
         // para trazer as notas mais recentes (ex.: 2º ou 3º trimestre agora preenchido).
-        parsed.isUpdate = !!findSavedClassKey(parsed.className);
+        parsed.isUpdate = !!findSavedClassByCode(parsed.className);
         if(parsed.isUpdate) updates++;
         reviewQueue.push(parsed);
         queued++;
@@ -2555,10 +2593,11 @@ async function salvarTudoAutomaticamente(){
   statusMsg('Salvando '+total+' turma(s) automaticamente…');
   while(reviewQueue.length){
     const parsed = reviewQueue.shift();
-    const existingKey = findSavedClassKey(parsed.className);
+    const codigo = classCode(parsed.className);
+    const existingKey = findSavedClassByCode(parsed.className); // mesmo código => mantém o nome já cadastrado
     const data = existingKey
-      ? {...currentClasses[existingKey], className: existingKey, subjects: parsed.subjects, students: parsed.students}
-      : {className: parsed.className, subjects: parsed.subjects, students: parsed.students};
+      ? {...currentClasses[existingKey], className: existingKey, codigo: currentClasses[existingKey].codigo || codigo, subjects: parsed.subjects, students: parsed.students}
+      : {className: parsed.className, codigo, subjects: parsed.subjects, students: parsed.students};
     try{
       await saveClass(data.className, data);
       currentClasses[data.className] = data;
@@ -2587,17 +2626,23 @@ function processNextInQueue(){
 function showReview(parsed){
   const main = document.getElementById('main');
   const remaining = reviewQueue.length;
-  const updateNotice = parsed.isUpdate
+  const codigo = classCode(parsed.className);
+  // Checa o CÓDIGO contra as turmas cadastradas: se já existe, herda o nome anterior (campo travado);
+  // se for turma nova, o nome vem do PDF e fica liberado para edição.
+  const savedKey = findSavedClassByCode(parsed.className);
+  parsed.isUpdate = !!savedKey;
+  const nomeInicial = savedKey || parsed.className;
+  const updateNotice = savedKey
     ? `<p style="background:var(--warn-soft); color:var(--warn); border-radius:8px; padding:8px 12px; font-size:12.5px; font-weight:600;">
-        Esta turma já existe. Ao confirmar, os dados serão ATUALIZADOS com as notas deste PDF (o total de cada trimestre é recalculado; mês/ano e professor de referência já salvos são mantidos).
+        Turma já cadastrada (código ${escHtml(codigo)}): o nome "${escHtml(savedKey)}" foi mantido. Ao confirmar, os dados serão ATUALIZADOS com as notas deste PDF (o total de cada trimestre é recalculado; mês/ano e professor de referência já salvos são mantidos).
       </p>`
     : '';
   let html = `<div class="review-box">
-    <h3>Confirmar disciplinas — ${parsed.className}${remaining>0?` <span style="font-size:12px; color:var(--ink-soft); font-weight:400;">(mais ${remaining} turma(s) na fila)</span>`:''}</h3>
+    <h3>Confirmar disciplinas — ${escHtml(nomeInicial)}${remaining>0?` <span style="font-size:12px; color:var(--ink-soft); font-weight:400;">(mais ${remaining} turma(s) na fila)</span>`:''}</h3>
     ${updateNotice}
     <p style="color:var(--ink-soft); font-size:13px;">Detectamos ${parsed.students.length} alunos e ${parsed.subjects.length} disciplinas. Ajuste os nomes se necessário antes de salvar.</p>
     <div class="subj-edit">${parsed.subjects.map((s,i)=>`<input type="text" id="subjInput${i}" value="${s}">`).join('')}</div>
-    <label style="font-size:12.5px; display:block; margin-bottom:10px;">Nome da turma: <input type="text" id="classNameInput" value="${parsed.className}" style="margin-left:6px; padding:5px 8px; border:1px solid var(--line); border-radius:6px; font-family:'Inter',sans-serif;"></label>
+    <label style="font-size:12.5px; display:block; margin-bottom:10px;">Nome da turma: <input type="text" id="classNameInput" value="${escHtml(nomeInicial)}" ${savedKey?'readonly title="Nome herdado da turma já cadastrada com este código"':''} style="margin-left:6px; padding:5px 8px; border:1px solid var(--line); border-radius:6px; font-family:'Inter',sans-serif;${savedKey?' opacity:.7; cursor:not-allowed;':''}"> <span style="font-size:11.5px; color:var(--ink-soft); margin-left:6px;">${savedKey?'herdado da turma já cadastrada (mesmo código)':'turma nova — edite o nome se quiser'}</span></label>
     <button class="btn" id="confirmSave">${parsed.isUpdate ? 'Atualizar dados da turma' : 'Salvar e analisar'}</button>
     <button class="btn secondary" id="cancelReview" style="margin-left:8px;">${remaining>0?'Pular esta turma':'Cancelar'}</button>
   </div>`;
@@ -2606,13 +2651,16 @@ function showReview(parsed){
   document.getElementById('confirmSave').onclick = async ()=>{
     const btn = document.getElementById('confirmSave');
     const subjects = parsed.subjects.map((_,i)=>document.getElementById('subjInput'+i).value.trim());
-    const className = document.getElementById('classNameInput').value.trim() || parsed.className;
-    const existingKey = findSavedClassKey(className);
-    // Se já existe uma turma com esse nome, ATUALIZA (mantendo meta.mesAno / meta.professor já salvos)
+    const digitado = document.getElementById('classNameInput').value.trim();
+    // Mesmo código de uma turma já cadastrada => mantém o nome anterior; senão usa o nome digitado.
+    const savedNow = findSavedClassByCode(parsed.className);
+    const className = savedNow || digitado || parsed.className;
+    const existingKey = savedNow || findSavedClassKey(className);
+    // Se já existe uma turma (mesmo código ou mesmo nome), ATUALIZA (mantendo meta.mesAno / meta.professor já salvos)
     // em vez de bloquear o salvamento.
     const data = existingKey
-      ? {...currentClasses[existingKey], className: existingKey, subjects, students: parsed.students}
-      : {className, subjects, students: parsed.students};
+      ? {...currentClasses[existingKey], className: existingKey, codigo: currentClasses[existingKey].codigo || codigo, subjects, students: parsed.students}
+      : {className, codigo, subjects, students: parsed.students};
     btn.disabled = true; btn.textContent = existingKey ? 'Atualizando…' : 'Salvando…';
     try{
       await saveClass(data.className, data);
@@ -3181,7 +3229,34 @@ function repDiscNomes(nomes){
   nomes.forEach(n=>{ const cd = currentClasses[n]; if(cd) cd.subjects.forEach(x=>{ if(!isLiteratura(x)) s.add(x); }); });
   return [...s].sort((a,b)=>a.localeCompare(b));
 }
+function andamentoHtml(nomes, tri, imprimir=false){
+  if(tri==='ALL') return [0,1,2].map((t)=>andamentoHtml(nomes,t,imprimir)).join('');
+  const idx = Number(tri);
+  const dis = repDiscNomes(nomes);
+  let complete=0, partial=0, open=0;
+  const rows = nomes.map(nome=>{
+    const cd=currentClasses[nome];
+    const cells=dis.map(d=>{
+      const si=cd.subjects.indexOf(d);
+      if(si<0) return '<td class="and-open">○</td>';
+      const vals=cd.students.map(st=>st.subjects[si]||{});
+      const has=vals.filter(v=>!isEmpty(v['n'+(idx+1)])).length;
+      const need=vals.filter(v=>!isEmpty(v['n'+(idx+1)]) && Number(v['n'+(idx+1)])<TRI_PASS[idx]);
+      const rec=need.filter(v=>!isEmpty(v['r'+(idx+1)]) && v['r'+(idx+1)]!=='X').length;
+      let status, tip;
+      if(has===0){status='open';tip='Nenhuma nota lançada';open++;}
+      else if(has===cd.students.length && rec===need.length){status='done';tip='Notas e recuperações necessárias lançadas';complete++;}
+      else {status='partial';tip=`${has}/${cd.students.length} notas; ${rec}/${need.length} recuperações necessárias`;partial++;}
+      const icon=status==='done'?'✓':status==='partial'?'◐':'○';
+      return `<td class="and-${status}" title="${tip}">${icon}</td>`;
+    }).join('');
+    return `<tr><th>${escHtml(shortTurmaLabel(nome))}</th>${cells}</tr>`;
+  }).join('');
+  const title=`Acompanhamento de lançamentos — ${idx+1}º trimestre`;
+  return `<div class="andamento-print"><h2>${title}</h2><p>Conferência por turma e disciplina</p><div class="and-summary"><span>✓ ${complete} completos</span><span>◐ ${partial} parciais</span><span>○ ${open} em aberto</span></div><div class="and-table-wrap"><table class="and-table"><thead><tr><th>Turma</th>${dis.map(d=>`<th>${escHtml(d)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><p class="and-legend"><b>Legenda:</b> ✓ Completo — todas as notas e recuperações necessárias lançadas · ◐ Parcial — há lançamentos pendentes · ○ Em aberto — nenhuma nota lançada.</p></div>`;
+}
 async function repPrint(){
+  if(repState.modo==='andamento'){ const nomes=Object.keys(currentClasses).sort().filter(n=>repState.turmas.has(n)); if(!nomes.length){alert('Selecione ao menos uma turma.');return;} const tri=repState.tri==='auto'?Math.max(0,...[0,1,2].filter(i=>nomes.some(n=>triHasData(currentClasses[n],i)))):repState.tri; runPrintMode('printReportDoc', andamentoHtml(nomes,tri), 'print-mode-report'); return; }
   if(REP_DIRETOS[repState.modo]){
     const nomes = Object.keys(currentClasses).sort().filter(n=>repState.turmas.has(n));
     if(!nomes.length){ alert('Selecione ao menos uma turma.'); return; }
@@ -3230,7 +3305,7 @@ function renderReportsTab(){
   S.alunos = new Set([...S.alunos].filter(i=>cdA.students[i]));
   const chg = fn => (...a)=>{ fn(...a); S.preview = null; renderReportsTab(); };
 
-  const multi = ['turma','quadro','notas','cards','prof'].includes(S.modo);
+  const multi = ['turma','quadro','notas','cards','prof','andamento'].includes(S.modo);
   const scopeNames = multi ? names.filter(n=>S.turmas.has(n)) : [S.turmaAluno];
   const triUnion = [0,1,2].filter(i=> scopeNames.some(n=>triHasData(currentClasses[n], i)));
   if(S.tri!=='auto' && S.tri!=='ALL' && !triUnion.includes(S.tri)) S.tri = 'auto';
@@ -3238,6 +3313,7 @@ function renderReportsTab(){
   const modeCard = (v,t,d)=>`<label class="rep-mode${S.modo===v?' on':''}"><input type="radio" name="repModo" value="${v}" ${S.modo===v?'checked':''}><b>${t}</b><span>${d}</span></label>`;
   let h = `<div class="hdr"><div><h1>Relatórios</h1><div class="hdr-sub">Todos os documentos para impressão em um só lugar: escolha o tipo, as turmas e imprima ou salve em PDF</div></div></div>`;
   h += `<div class="rep-card"><h3>Tipo de relatório</h3><div class="rep-modes">
+    ${modeCard('andamento','Acompanhamento de lançamentos','Conferência das notas trimestrais e das recuperações por turma e disciplina')}
     ${modeCard('turma','Relatório da turma','Indicadores, resultado por disciplina, alunos em risco de O.E.R, acompanhamento e destaques')}
     ${modeCard('ind','Individual — família e aluno (recomendado)','Uma folha A4 por aluno, em linguagem simples e com gráficos, para a família e o aluno acompanharem e analisarem o trimestre')}
     ${modeCard('indp','Individual — detalhado (escolher variáveis)','Modelo em tabelas para conselho de classe e coordenação, só com as informações que você marcar')}
@@ -3271,10 +3347,10 @@ function renderReportsTab(){
     </div><div class="rep-hint">${S.modo==='prof' ? 'Só as disciplinas marcadas terão folha impressa.' : 'Só as disciplinas marcadas entram como colunas do quadro.'}</div></div>`;
   }
 
-  if(['turma','ind','indp'].includes(S.modo)) h += `<div class="rep-card"><h3>Trimestre de referência</h3><div class="rep-row"><select id="repTri" class="tri-select">
+  if(['turma','ind','indp','andamento'].includes(S.modo)) h += `<div class="rep-card"><h3>Trimestre de referência</h3><div class="rep-row"><select id="repTri" class="tri-select">
       <option value="auto" ${S.tri==='auto'?'selected':''}>Último trimestre com notas (recomendado para fim de trimestre)</option>
       ${triUnion.map(i=>`<option value="${i}" ${S.tri===i?'selected':''}>${i+1}º trimestre</option>`).join('')}
-      <option value="ALL" ${S.tri==='ALL'?'selected':''}>Acumulado do ano (todos os trimestres lado a lado)</option>
+      <option value="ALL" ${S.tri==='ALL'?'selected':''}>Todos os trimestres (1º, 2º e 3º)</option>
     </select></div></div>`;
 
   if(S.modo==='quadro'){
@@ -3313,7 +3389,7 @@ function renderReportsTab(){
   if(S.preview) document.getElementById('repPreview').innerHTML = S.preview;
 
   // eventos
-  main.querySelectorAll('input[name="repModo"]').forEach(r=> r.onchange = chg(()=>{ S.modo = r.value; }));
+  main.querySelectorAll('input[name="repModo"]').forEach(r=> r.onchange = chg(()=>{ S.modo = r.value; if(r.value==='andamento'){ S.turmas = new Set(names); S.tri='auto'; } }));
   const all = document.getElementById('repAllCb');
   if(all) all.onchange = chg(()=>{ S.turmas = all.checked ? new Set(names) : new Set(); });
   main.querySelectorAll('.rep-turma-cb').forEach(cb=> cb.onchange = chg(()=>{ cb.checked ? S.turmas.add(cb.value) : S.turmas.delete(cb.value); }));
@@ -3364,7 +3440,7 @@ function renderReportsTab(){
   document.getElementById('repLogoReset').onclick = ()=>{ const c = loadGlobalConfig(); delete c.logo; saveGlobalConfig(c); S.preview = null; renderReportsTab(); };
   document.getElementById('repHdrBox').ontoggle = e=>{ S.hdrOpen = e.target.open; };
   document.getElementById('repMsg').oninput = e=>{ S.msg = e.target.value; };
-  const pvb = document.getElementById('repPreviewBtn'); if(pvb) pvb.onclick = repPreview;
+  const pvb = document.getElementById('repPreviewBtn'); if(pvb) pvb.onclick = ()=>{ if(S.modo==='andamento'){ const ns=Object.keys(currentClasses).sort().filter(n=>S.turmas.has(n)); const tr=S.tri==='auto'?Math.max(0,...[0,1,2].filter(i=>ns.some(n=>triHasData(currentClasses[n],i)))):S.tri; document.getElementById('repPreview').innerHTML=andamentoHtml(ns,tr); S.preview=null; } else repPreview(); };
   document.getElementById('repPrintBtn').onclick = repPrint;
   const xlb = document.getElementById('repXlsBtn'); if(xlb) xlb.onclick = repXlsx;
 }
