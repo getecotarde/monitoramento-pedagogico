@@ -108,6 +108,9 @@ body{
 .oer-chip.on{background:var(--warn); color:#fff; border-color:var(--warn); font-weight:600;}
 .oer-chip input{accent-color:#fff; margin:0;}
 .oer-chip.all{font-weight:700;}
+.oer-chip.bloco{border-style:dashed; font-weight:600;}
+.oer-chip.bloco.on{background:var(--plum); color:#fff; border-color:var(--plum); border-style:solid;}
+.oer-chip.bloco.part{background:var(--plum-soft); color:var(--plum); border-color:var(--plum);}
 .print-btn:disabled{opacity:.45; cursor:not-allowed;}
 .oer-tab-controls{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 18px; font-family:'Inter',sans-serif; font-size:13px; color:var(--ink);}
 .nav-row{display:flex; flex-direction:column; gap:6px;}
@@ -868,6 +871,16 @@ body{
 /* Acompanhamento de lançamentos */
 .andamento-print{font-family:Arial,sans-serif;color:#222;padding:12px}.andamento-print h2{margin:0 0 4px;font-size:20px}.andamento-print>p{margin:4px 0 12px;color:#555}.and-summary{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0;font-weight:700}.and-table-wrap{overflow:auto}.and-table{border-collapse:collapse;width:100%;font-size:11px}.and-table th,.and-table td{border:1px solid #bbb;padding:6px 4px;text-align:center}.and-table thead th{background:#eef1f5;min-width:28px}.and-table th:first-child{text-align:left;min-width:90px}.and-table td{font-size:16px;font-weight:700}.and-done{color:#18834b;background:#e8f5ed}.and-partial{color:#a66a00;background:#fff4d8}.and-open{background:#fff}.and-open-dot{display:inline-block;width:12px;height:12px;border:2px solid #d62828;border-radius:50%;box-sizing:border-box;vertical-align:middle}.and-subhead{font-size:10px!important;font-weight:700}.and-legend{font-size:11px;margin-top:12px}
 @media print{.andamento-print{padding:0}.and-table{font-size:8px;table-layout:fixed}.and-table th,.and-table td{padding:4px 2px}.and-table th:first-child{min-width:62px}.and-table td{font-size:13px}.and-open-dot{width:10px;height:10px}}
+
+.and-detail{margin-top:14px;font-family:Arial,sans-serif;color:#222}
+.and-detail h3{margin:0 0 8px;font-size:14px;border-bottom:1px solid #bbb;padding-bottom:4px}
+.and-det-disc{margin:0 0 8px;break-inside:avoid;page-break-inside:avoid}
+.and-det-disc h4{margin:0 0 2px;font-size:12.5px}
+.and-det-disc ul{margin:0;padding-left:18px;font-size:11.5px;line-height:1.4}
+.and-det-disc li{margin:1px 0}
+.and-det-nota{color:#8a4b00}.and-det-rec{color:#8b1e2d}
+.and-det-none{font-size:12px;color:#555;margin:0}
+@media print{.and-detail{margin-top:10px}.and-detail h3{font-size:11px}.and-det-disc h4{font-size:10px}.and-det-disc ul{font-size:8.5px;line-height:1.3}.and-det-nota,.and-det-rec{color:#000}}
 </style>
 </head>
 <body>
@@ -2069,6 +2082,47 @@ function compararTurmas(a,b){
 function sortedTurmaNames(){
   return Object.keys(currentClasses).sort(compararTurmas);
 }
+
+// ---------- BLOCOS DE TURMAS ----------
+// Agrupamentos de turmas que a escola trabalha em conjunto. Para alterar, basta editar esta lista
+// (grade = ano escolar; letras = turmas que fazem parte do bloco).
+const BLOCOS_TURMAS = [
+  {id:'6abc', label:'6º ABC', grade:6, letras:'ABC'},
+  {id:'6def', label:'6º DEF', grade:6, letras:'DEF'},
+  {id:'7abc', label:'7º ABC', grade:7, letras:'ABC'},
+  {id:'7de',  label:'7º D e E', grade:7, letras:'DE'},
+  {id:'8x',   label:'8º X', grade:8, letras:'X'}
+];
+function turmaGradeLetra(name){
+  const i = turmaInfoFromName(name);
+  if(i && Number.isFinite(i.grade) && i.letter) return {grade:i.grade, letter:String(i.letter).toUpperCase()};
+  const m = String(shortTurmaLabel(name)||name||'').match(/(\d{1,2})\s*[º°o]?\s*[-º°]?\s*([A-Za-z])(?![A-Za-z])/);
+  return m ? {grade:Number(m[1]), letter:m[2].toUpperCase()} : null;
+}
+function blocoTurmas(b, names){
+  return names.filter(n=>{ const t = turmaGradeLetra(n); return t && t.grade===b.grade && b.letras.indexOf(t.letter)>=0; });
+}
+// Linha de chips de blocos. cls = classe do checkbox; sel = Set/array com as turmas marcadas.
+function blocosChipsHtml(cls, names, sel){
+  const S = new Set(sel);
+  const chips = BLOCOS_TURMAS.map(b=>{
+    const ns = blocoTurmas(b, names); if(!ns.length) return '';
+    const on = ns.filter(n=>S.has(n)).length;
+    const full = on===ns.length, part = on>0 && !full;
+    return `<label class="oer-chip bloco${full?' on':(part?' part':'')}" title="${ns.map(n=>shortTurmaLabel(n)).join(', ')}"><input type="checkbox" class="${cls}" data-bloco="${b.id}" ${full?'checked':''}> ▦ ${b.label}</label>`;
+  }).join('');
+  return chips ? `<div class="oer-tab-controls"><span><b>Blocos:</b></span>${chips}</div>` : '';
+}
+// Liga os chips de blocos. alterna(nomes, marcar) marca/desmarca essas turmas e redesenha a aba.
+function blocosBind(root, cls, names, alterna){
+  root.querySelectorAll('.'+cls).forEach(cb=>{
+    cb.onchange = ()=>{
+      const b = BLOCOS_TURMAS.find(x=>x.id===cb.dataset.bloco);
+      alterna(blocoTurmas(b, names), cb.checked);
+    };
+  });
+}
+
 function pct(a,b){ return b>0 ? Math.round((a/b)*100) : null; }
 function statusClass(p){ if(p===null) return 'na'; if(p>=70) return 'ok'; if(p>=40) return 'mid'; return 'bad'; }
 
@@ -2120,6 +2174,7 @@ function renderOerTab(){
       <label class="oer-chip all${allOn?' on':''}"><input type="checkbox" id="oerAllCb" ${allOn?'checked':''}> Todas</label>
       ${chips}
     </div>
+    ${blocosChipsHtml('oer-bloco-cb', names, oerSel)}
     <div class="risk-actions" style="margin:0 0 18px">
       <button class="print-btn" onclick="abrirRelatorios(oerSelectedNames(),'cards')" ${sel.length?'':'disabled'}>📑 Cards de O.E.R para entrega ao aluno</button>
       <button class="print-btn" onclick="abrirRelatorios(oerSelectedNames(),'quadro')" ${sel.length?'':'disabled'}>📑 Quadro O.E.R × disciplinas</button>
@@ -2129,6 +2184,7 @@ function renderOerTab(){
   main.querySelectorAll('.oer-turma-cb').forEach(cb=>{
     cb.onchange = ()=>{ oerSelTouched = true; if(cb.checked) oerSel.add(cb.value); else oerSel.delete(cb.value); renderOerTab(); };
   });
+  blocosBind(main, 'oer-bloco-cb', names, (ns,on)=>{ oerSelTouched = true; ns.forEach(n=> on ? oerSel.add(n) : oerSel.delete(n)); renderOerTab(); });
   document.getElementById('oerAllCb').onchange = e=>{
     oerSelTouched = true;
     oerSel = e.target.checked ? new Set(names) : new Set();
@@ -3444,6 +3500,7 @@ function andamentoHtml(nomes, tri, imprimir=false){
   const trimestres = todos ? [0,1,2] : [Number(tri)];
   const dis = repDiscNomes(nomes);
   let complete=0, partial=0, open=0;
+  const pend=[]; // motivos de cada lançamento parcial, para a legenda detalhada
   const statusCell = (cd, disciplina, idx) => {
     const si=cd.subjects.indexOf(disciplina);
     if(si<0){ open++; return '<td class="and-open" title="Disciplina não cadastrada nesta turma"><span class="and-open-dot" aria-label="Em aberto"></span></td>'; }
@@ -3454,19 +3511,45 @@ function andamentoHtml(nomes, tri, imprimir=false){
     let status, tip, icon;
     if(has===0){status='open';tip='Nenhuma nota lançada';icon='<span class="and-open-dot" aria-label="Em aberto"></span>';open++;}
     else if(has===cd.students.length && rec===need.length){status='done';tip='Notas e recuperações necessárias lançadas';icon='✓';complete++;}
-    else {status='partial';tip=`${has}/${cd.students.length} notas; ${rec}/${need.length} recuperações necessárias`;icon='◐';partial++;}
+    else {
+      status='partial';tip=`${has}/${cd.students.length} notas; ${rec}/${need.length} recuperações necessárias`;icon='◐';partial++;
+      const semNota=[], semRec=[];
+      cd.students.forEach((st,k)=>{
+        const v=vals[k], n=v['n'+(idx+1)], r=v['r'+(idx+1)];
+        if(isEmpty(n)) semNota.push(st.name);
+        else if(Number(n)<TRI_PASS[idx] && (isEmpty(r) || r==='X')) semRec.push(st.name);
+      });
+      pend.push({disc:disciplina, tri:idx, turma:cd.__nome||'', cd, semNota, semRec, total:cd.students.length, needTotal:need.length});
+    }
     return `<td class="and-${status}" title="${tip}">${icon}</td>`;
   };
   const rows = nomes.map(nome=>{
     const cd=currentClasses[nome];
-    const cells=dis.map(d=>trimestres.map(t=>statusCell(cd,d,t)).join('')).join('');
+    const cells=dis.map(d=>trimestres.map(t=>{ const n0=pend.length; const c=statusCell(cd,d,t); for(let q=n0;q<pend.length;q++) pend[q].turma=nome; return c; }).join('')).join('');
     return `<tr><th>${escHtml(shortTurmaLabel(nome))}</th>${cells}</tr>`;
   }).join('');
   const heads = todos
     ? `<tr><th rowspan="2">Turma</th>${dis.map(d=>`<th colspan="3">${escHtml(d)}</th>`).join('')}</tr><tr>${dis.map(()=>trimestres.map(t=>`<th class="and-subhead">${t+1}º tri.</th>`).join('')).join('')}</tr>`
     : `<tr><th>Turma</th>${dis.map(d=>`<th>${escHtml(d)}</th>`).join('')}</tr>`;
+  const listaNomes = a => a.map(escHtml).join(', ');
+  const motivo = x => {
+    const m=[];
+    if(x.semNota.length) m.push(`<span class="and-det-nota">falta lançar a nota de ${x.semNota.length} aluno${x.semNota.length===1?'':'s'} (${x.semNota.length} de ${x.total} sem nota): ${listaNomes(x.semNota)}</span>`);
+    if(x.semRec.length){
+      // Se nenhuma recuperação foi lançada, basta um informativo; só se alguns foram lançados e outros ficaram para trás é que se listam os nomes.
+      if(x.semRec.length===x.needTotal) m.push(`<span class="and-det-rec">falta lançar as recuperações de todos os ${x.needTotal} aluno${x.needTotal===1?'':'s'} com nota abaixo de ${TRI_PASS[x.tri]} (nenhuma lançada ainda)</span>`);
+      else m.push(`<span class="and-det-rec">recuperações lançadas, mas faltam ${x.semRec.length} de ${x.needTotal} alunos com nota abaixo de ${TRI_PASS[x.tri]}: ${listaNomes(x.semRec)}</span>`);
+    }
+    return m.join(' · ');
+  };
+  const detDisc = dis.map(d=>{
+    const itens = pend.filter(x=>x.disc===d).sort((a,b)=>a.tri-b.tri || compararTurmas(a.turma,b.turma));
+    if(!itens.length) return '';
+    return `<div class="and-det-disc"><h4>${escHtml(d)}</h4><ul>${itens.map(x=>`<li><b>${escHtml(shortTurmaLabel(x.turma))}${todos?` · ${x.tri+1}º tri.`:''}</b> — ${motivo(x)}</li>`).join('')}</ul></div>`;
+  }).join('');
+  const detalhe = `<div class="and-detail"><h3>Detalhamento dos lançamentos parciais (◐)</h3>${detDisc || '<p class="and-det-none">Nenhum lançamento parcial: todas as disciplinas estão completas ou em aberto.</p>'}</div>`;
   const title=todos?'Acompanhamento de lançamentos — 1º, 2º e 3º trimestres':`Acompanhamento de lançamentos — ${trimestres[0]+1}º trimestre`;
-  return `<div class="andamento-print"><h2>${title}</h2><p>Conferência por turma e disciplina</p><div class="and-summary"><span>✓ ${complete} completos</span><span>◐ ${partial} parciais</span><span><i class="and-open-dot"></i> ${open} em aberto</span></div><div class="and-table-wrap"><table class="and-table"><thead>${heads}</thead><tbody>${rows}</tbody></table></div><p class="and-legend"><b>Legenda:</b> ✓ Completo — todas as notas e recuperações necessárias lançadas · ◐ Parcial — há lançamentos pendentes · <i class="and-open-dot"></i> Em aberto — nenhuma nota lançada ou disciplina não cadastrada.</p></div>`;
+  return `<div class="andamento-print"><h2>${title}</h2><p>Conferência por turma e disciplina</p><div class="and-summary"><span>✓ ${complete} completos</span><span>◐ ${partial} parciais</span><span><i class="and-open-dot"></i> ${open} em aberto</span></div><div class="and-table-wrap"><table class="and-table"><thead>${heads}</thead><tbody>${rows}</tbody></table></div><p class="and-legend"><b>Legenda:</b> ✓ Completo — todas as notas e recuperações necessárias lançadas · ◐ Parcial — há lançamentos pendentes (motivo de cada um detalhado abaixo da tabela) · <i class="and-open-dot"></i> Em aberto — nenhuma nota lançada ou disciplina não cadastrada.</p>${detalhe}</div>`;
 }
 async function repPrint(){
   if(repState.modo==='andamento'){ const nomes=sortedTurmaNames().filter(n=>repState.turmas.has(n)); if(!nomes.length){alert('Selecione ao menos uma turma.');return;} const tri=repState.tri==='auto'?Math.max(0,...[0,1,2].filter(i=>nomes.some(n=>triHasData(currentClasses[n],i)))):repState.tri; runPrintMode('printReportDoc', andamentoHtml(nomes,tri), 'print-mode-report'); return; }
@@ -3542,7 +3625,7 @@ function renderReportsTab(){
     h += `<div class="rep-card"><h3>Turmas</h3><div class="oer-tab-controls" style="margin:0">
       <label class="oer-chip all${allOn?' on':''}"><input type="checkbox" id="repAllCb" ${allOn?'checked':''}> Todas</label>
       ${names.map(n=>`<label class="oer-chip${S.turmas.has(n)?' on':''}" title="${escHtml(n)}"><input type="checkbox" class="rep-turma-cb" value="${escHtml(n)}" ${S.turmas.has(n)?'checked':''}> ${escHtml(shortTurmaLabel(n))}</label>`).join('')}
-    </div></div>`;
+    </div>${blocosChipsHtml('rep-bloco-cb', names, S.turmas)}</div>`;
   } else {
     const ord = cdA.students.map((st,i)=>({st,i})).sort((a,b)=>a.st.name.localeCompare(b.st.name));
     h += `<div class="rep-card"><h3>Turma e aluno(s)</h3>
@@ -3618,6 +3701,7 @@ function renderReportsTab(){
   const all = document.getElementById('repAllCb');
   if(all) all.onchange = chg(()=>{ S.turmas = all.checked ? new Set(names) : new Set(); });
   main.querySelectorAll('.rep-turma-cb').forEach(cb=> cb.onchange = chg(()=>{ cb.checked ? S.turmas.add(cb.value) : S.turmas.delete(cb.value); }));
+  blocosBind(main, 'rep-bloco-cb', names, (ns,on)=>{ ns.forEach(n=> on ? S.turmas.add(n) : S.turmas.delete(n)); S.preview = null; renderReportsTab(); });
   const ts = document.getElementById('repTurmaSel');
   if(ts) ts.onchange = chg(()=>{ S.turmaAluno = ts.value; S.alunos = new Set(); S.filtro = ''; });
   main.querySelectorAll('.rep-al-cb').forEach(cb=> cb.onchange = ()=>{
@@ -4519,6 +4603,7 @@ function renderFicaBiTab(){
     </div>
     <div class="oer-tab-controls" style="margin-top:14px"><span><b>Turmas:</b></span>
       <label class="oer-chip all${allOn?' on':''}"><input type="checkbox" id="fbAllCb" ${allOn?'checked':''}> Todas</label>${chips}</div>
+    ${blocosChipsHtml('fb-bloco-cb', names, fbState.sel)}
     <div class="fb-tools">
       <input type="text" id="fbBusca" class="rep-filtro" style="min-width:240px" placeholder="Buscar aluno pelo nome…" value="${escHtml(fbState.busca)}">
       <select id="fbFiltro" class="tri-select">
@@ -4536,6 +4621,7 @@ function renderFicaBiTab(){
   main.querySelectorAll('.fb-turma-cb').forEach(cb=>{
     cb.onchange = ()=>{ fbState.touched = true; if(cb.checked) fbState.sel.add(cb.value); else fbState.sel.delete(cb.value); renderFicaBiTab(); };
   });
+  blocosBind(main, 'fb-bloco-cb', names, (ns,on)=>{ fbState.touched = true; ns.forEach(n=> on ? fbState.sel.add(n) : fbState.sel.delete(n)); renderFicaBiTab(); });
   document.getElementById('fbAllCb').onchange = e=>{
     fbState.touched = true; fbState.sel = e.target.checked ? new Set(names) : new Set(); renderFicaBiTab();
   };
@@ -4624,7 +4710,7 @@ function enMarc(o,names){
   const chips=names.map(n=>`<label class="oer-chip${sel.includes(n)?' on':''}"><input type="checkbox" class="en-turma-cb" value="${escHtml(n)}" ${sel.includes(n)?'checked':''}> ${escHtml(shortTurmaLabel(n))}</label>`).join('');
   const cc=Object.keys(currentClasses).filter(enConcl),aviso=cc.length?`<div class="fb-def" style="margin:0 0 12px"><b>${cc.map(n=>escHtml(shortTurmaLabel(n))).join(', ')} — turma projeto</b>${cc.reduce((a,n)=>a+currentClasses[n].students.length,0)} alunos concluem o Ensino Fundamental este ano e não seguem para a enturmação de 2027 (fora desta lista, da planilha e da ficha).</div>`:'';
   const indUi=`<div class="oer-tab-controls"><span><b>Indicadores:</b></span>${[['f','FICA'],['b','Bi-retido'],['r','O.E.R / risco de O.E.R']].map(([k,v])=>`<label class="oer-chip${enState.ind.has(k)?' on':''}"><input type="checkbox" class="en-ind-cb" value="${k}" ${enState.ind.has(k)?'checked':''}> ${v}</label>`).join('')}<select id="enIndMode" class="tri-select" title="Com mais de um indicador marcado"><option value="any">Qualquer um dos marcados</option><option value="all" ${enState.indMode==='all'?'selected':''}>Todos os marcados juntos</option></select></div>`;
-  return `${aviso}<div class="oer-tab-controls"><span><b>Turmas:</b></span><label class="oer-chip all${sel.length===names.length?' on':''}"><input type="checkbox" id="enAllCb" ${sel.length===names.length?'checked':''}> Todas</label>${chips}</div>
+  return `${aviso}<div class="oer-tab-controls"><span><b>Turmas:</b></span><label class="oer-chip all${sel.length===names.length?' on':''}"><input type="checkbox" id="enAllCb" ${sel.length===names.length?'checked':''}> Todas</label>${chips}</div>${blocosChipsHtml('en-bloco-cb', names, sel)}
     <div class="fb-tools"><input type="text" id="enBusca" class="rep-filtro" style="min-width:220px" placeholder="Buscar aluno…" value="${escHtml(enState.busca)}">
       <select id="enFiltro" class="tri-select"><option value="todos">Mostrar todos</option><option value="sem" ${f==='sem'?'selected':''}>Sem marcação</option>${Object.entries(EN_SIT).map(([k,v])=>`<option value="${k}" ${f===k?'selected':''}>${v}</option>`).join('')}</select>
       </div>${indUi}${secs||'<div class="empty"><p>Nenhuma turma selecionada.</p></div>'}`;
@@ -4677,6 +4763,7 @@ function renderEnturmTab(){
   $('.en-s').forEach(s=>s.onchange=()=>{enSet(s.dataset.t,s.dataset.n,{s:s.value});enRender();});
   $('.en-d').forEach(s=>s.onchange=()=>{enSet(s.dataset.t,s.dataset.n,{d:s.value,s:s.closest('tr').querySelector('.en-s').value});enRender();});
   $('.en-turma-cb').forEach(cb=>cb.onchange=()=>{if(!enState.touched){enState.touched=true;enState.sel=new Set(names);}cb.checked?enState.sel.add(cb.value):enState.sel.delete(cb.value);enRender();});
+  blocosBind(document, 'en-bloco-cb', names, (ns,on)=>{if(!enState.touched){enState.touched=true;enState.sel=new Set(names);}ns.forEach(n=>on?enState.sel.add(n):enState.sel.delete(n));enRender();});
   if($1('enAllCb')) $1('enAllCb').onchange=e=>{enState.touched=true;enState.sel=e.target.checked?new Set(names):new Set();enRender();};
   if($1('enBusca')) $1('enBusca').oninput=e=>{enState.busca=e.target.value;const q=normNome(e.target.value);$('.en-row').forEach(tr=>tr.hidden=!!q&&tr.dataset.nome.indexOf(q)<0);$('.fb-sec').forEach(s=>s.hidden=![...s.querySelectorAll('.en-row')].some(r=>!r.hidden));};
   if($1('enBusca')&&enState.busca) $1('enBusca').oninput({target:$1('enBusca')});
