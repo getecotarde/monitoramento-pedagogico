@@ -866,6 +866,11 @@ body{
   .enp-sec{ break-after:page; page-break-after:always; }
   .enp-sec:last-child{ break-after:auto; page-break-after:auto; }
   .enp-sec .fbp-table td{ height:7mm; }
+  /* Listagem filtrada: várias turmas por folha; uma turma nunca é dividida entre duas folhas */
+  .enp-filt .enp-sec{ break-after:auto; page-break-after:auto; break-inside:avoid; page-break-inside:avoid; margin-bottom:7mm; }
+  .enp-filt .enp-sec:last-child{ margin-bottom:0; }
+  .enp-filt .enp-sec .fbp-table td{ height:auto; }
+  .enp-filt .fbp-leg{ break-before:avoid; page-break-before:avoid; }
 }
 
 /* Acompanhamento de lançamentos */
@@ -4794,7 +4799,7 @@ function enPrint(filled){
   const nova=`<div class="enp-sec"><div class="fbp-titulo">Matrículas novas 2027 (Escola Padre Marzano Matias, cadastro geral, 5º ano…)</div><div class="fbp-sub">emitido em ${hoje}</div><table class="fbp-table"><thead><tr><th>#</th><th>Nome do aluno</th><th>Origem</th><th>Turma de origem</th><th>Turma 2027</th></tr></thead><tbody>${rows.map((z,i)=>`<tr><td class="n">${i+1}</td><td>${escHtml(z.nome)}</td><td>${escHtml(z.esc)}</td><td>${escHtml(z.to)}</td><td>${escHtml(z.turma)}</td></tr>`).join('')}</tbody></table></div>`;
   runPrintMode('printEnturmDoc',pg+nova,'print-mode-enturm');
 }
-// Listagem para impressão: turmas selecionadas + filtros da tela (situação, indicadores, busca). Uma folha por turma.
+// Listagem para impressão: turmas selecionadas + filtros da tela (situação, indicadores, busca). Várias turmas por folha; cada turma fica inteira em uma só folha.
 function enPrintFiltrado(){
   const o=enLoad(),reg=fbLoad(),sel=enSelNames(),q=normNome(enState.busca),f=enState.filtro,hoje=new Date().toLocaleDateString('pt-BR');
   const NI={f:'FICA',b:'Bi-retido',r:'O.E.R / risco de O.E.R'},ks=[...enState.ind];
@@ -4814,10 +4819,10 @@ function enPrintFiltrado(){
     if(!rows.length) return ''; total+=rows.length;
     return `<div class="enp-sec"><div class="fbp-titulo">Enturmação 2027 — ${escHtml(shortTurmaLabel(n))}</div><div class="fbp-sub">${escHtml(desc)} · ${rows.length} aluno${rows.length===1?'':'s'} · emitido em ${hoje}</div>
       <table class="fbp-table"><thead><tr><th>#</th><th>Aluno</th><th style="width:36mm">Indicadores</th><th style="width:50mm">Situação final</th><th style="width:22mm">Turma 2027</th></tr></thead><tbody>${rows.join('')}</tbody></table>
-      <div class="fbp-leg"><b>FICA:</b> elevado número de faltas. <b>Bi-retido:</b> retido em 2025 e que não poderia ser retido em 2026. <b>O.E.R:</b> 3º trimestre lançado e soma abaixo de 60 em alguma disciplina (recuperação final). <b>Risco O.E.R:</b> 3º trimestre sem nota e risco de recuperação em alguma disciplina.</div></div>`;
+</div>`;
   }).filter(Boolean);
   if(!total){alert('Nenhum aluno para imprimir com os filtros atuais.');return;}
-  runPrintMode('printEnturmDoc',pg.join(''),'print-mode-enturm');
+  runPrintMode('printEnturmDoc','<div class="enp-filt">'+pg.join('')+'<div class="fbp-leg"><b>FICA:</b> elevado número de faltas. <b>Bi-retido:</b> retido em 2025 e que não poderia ser retido em 2026. <b>O.E.R:</b> 3º trimestre lançado e soma abaixo de 60 em alguma disciplina (recuperação final). <b>Risco O.E.R:</b> 3º trimestre sem nota e risco de recuperação em alguma disciplina.</div></div>','print-mode-enturm');
 }
 function enSheetXml(rows,widths,dv){
   const cell=(c,i,j)=>{if(c===''||c==null)return'';const o=typeof c==='object'?c:{v:c,s:0},ref=xlsCol(j)+(i+1);
