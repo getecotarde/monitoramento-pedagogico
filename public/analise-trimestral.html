@@ -4703,7 +4703,7 @@ function enMarc(o,names){
       if(enState.ind.size){const has=k=>k==='f'?fb.f:k==='b'?fb.b:(rk.has(st.name)||ro.has(st.name)),ks=[...enState.ind];if(!(enState.indMode==='all'?ks.every(has):ks.some(has))) return '';}
       const g=enExp(n,x.s)||enExp(n,'C'),opt=t=>`<option ${t===x.d?'selected':''}>${escHtml(t)}</option>`,
         pri=T.filter(t=>(enParse(t)||{}).g===g),oth=T.filter(t=>(enParse(t)||{}).g!==g),at=`data-t="${escHtml(n)}" data-n="${escHtml(st.name)}"`;
-      const tags=(fb.f?'<span class="en-tag f">FICA</span>':'')+(fb.b?'<span class="en-tag b">Bi-retido</span>':'')+(ro.has(st.name)?'<span class="en-tag r">O.E.R</span>':'')+(rk.has(st.name)?'<span class="en-tag r">Risco O.E.R</span>':'')+(x.au?'<span class="en-tag a">automático: 60+ em todas</span>':'');
+      const tags=(fb.f?'<span class="en-tag f">FICA</span>':'')+(fb.b?'<span class="en-tag b">Bi-retido</span>':'')+((fb.b&&(x.s==='R'||x.s==='F'))?'<span class="en-tag r">Bi-retenção: confirmar necessidade</span>':'')+(ro.has(st.name)?'<span class="en-tag r">O.E.R</span>':'')+(rk.has(st.name)?'<span class="en-tag r">Risco O.E.R</span>':'')+(x.au?'<span class="en-tag a">automático: 60+ em todas</span>':'');
       return `<tr class="fb-row en-row s${x.s}" data-nome="${escHtml(normNome(st.name))}"><td class="fb-num">${seq}</td><td class="l">${escHtml(st.name)}</td><td class="l">${tags}</td>
         <td><select class="tri-select en-s" ${at}><option value="">— definir —</option>${Object.entries(EN_SIT).map(([k,v])=>`<option value="${k}" ${x.s===k?'selected':''}>${v}</option>`).join('')}</select></td>
         <td><select class="tri-select en-d" ${at}><option value="">— a definir —</option><optgroup label="${g}º ano">${pri.map(opt).join('')}</optgroup><optgroup label="Outras turmas">${oth.map(opt).join('')}</optgroup></select></td></tr>`;
@@ -4794,7 +4794,7 @@ function enPrint(filled){
     const extra=`<tr><td class="n">${currentClasses[n].students.length+1}</td><td></td><td></td><td></td><td></td></tr>`;  // linha extra: matrícula que o sistema ainda não registrou
     return `<div class="enp-sec"><div class="fbp-titulo">Enturmação 2027 — ${escHtml(shortTurmaLabel(n))}</div><div class="fbp-sub">${(()=>{const ap=currentClasses[n].students.filter(st=>enGetX(o,n,st.name).au).length,tt=currentClasses[n].students.length;return filled?'':`<b>${ap} apto${ap===1?'':'s'} já preenchido${ap===1?'':'s'}</b> (60 pontos ou mais em todas as disciplinas) · <b>${tt-ap} em aberto</b> para marcação manual · `;})()}Escreva a situação final (<b>${opcoes}</b>) e a turma de 2027 · emitido em ${hoje}</div>
       <table class="fbp-table"><thead><tr><th>#</th><th>Aluno</th><th style="width:36mm">Indicadores</th><th style="width:50mm">Situação final</th><th style="width:22mm">Turma 2027</th></tr></thead><tbody>${rows}${extra}</tbody></table>
-      <div class="fbp-leg">${filled?'':'<b>Apto:</b> aluno com 60 pontos ou mais no ano em todas as disciplinas (3 trimestres lançados), já marcado. Os demais ficam em aberto. '}<b>FICA:</b> elevado número de faltas. <b>Bi-retido:</b> retido em 2025 e que não poderia ser retido em 2026. <b>O.E.R:</b> 3º trimestre lançado e soma abaixo de 60 em alguma disciplina (recuperação final). <b>Risco O.E.R:</b> 3º trimestre sem nota e risco de recuperação em alguma disciplina.</div></div>`;}).join('');
+      <div class="fbp-leg">${filled?'':'<b>Apto:</b> aluno com 60 pontos ou mais no ano em todas as disciplinas (3 trimestres lançados), já marcado. Os demais ficam em aberto. '}<b>FICA:</b> elevado número de faltas. <b>Bi-retido / bi-retenção:</b> aluno retido em 2025 que está sendo retido novamente em 2026. Observar se a bi-retenção realmente é necessária: o trabalho deste ano foi desenvolvido para recuperar as deficiências do aluno. <b>O.E.R:</b> 3º trimestre lançado e soma abaixo de 60 em alguma disciplina (recuperação final). <b>Risco O.E.R:</b> 3º trimestre sem nota e risco de recuperação em alguma disciplina.</div></div>`;}).join('');
   const nv=filled?o.novos.filter(z=>z.nome):[],rows=nv.concat(Array.from({length:Math.max(15,25-nv.length)},()=>({nome:'',esc:'',to:'',turma:''})));
   const nova=`<div class="enp-sec"><div class="fbp-titulo">Matrículas novas 2027 (Escola Padre Marzano Matias, cadastro geral, 5º ano…)</div><div class="fbp-sub">emitido em ${hoje}</div><table class="fbp-table"><thead><tr><th>#</th><th>Nome do aluno</th><th>Origem</th><th>Turma de origem</th><th>Turma 2027</th></tr></thead><tbody>${rows.map((z,i)=>`<tr><td class="n">${i+1}</td><td>${escHtml(z.nome)}</td><td>${escHtml(z.esc)}</td><td>${escHtml(z.to)}</td><td>${escHtml(z.turma)}</td></tr>`).join('')}</tbody></table></div>`;
   runPrintMode('printEnturmDoc',pg+nova,'print-mode-enturm');
@@ -4805,7 +4805,7 @@ function enPrintFiltrado(){
   const NI={f:'FICA',b:'Bi-retido',r:'O.E.R / risco de O.E.R'},ks=[...enState.ind];
   const desc=[f==='todos'?'todas as situações':f==='sem'?'sem marcação':EN_SIT[f],
     ks.length?'indicadores: '+ks.map(k=>NI[k]).join(enState.indMode==='all'?' + ':' ou '):'',q?'busca: “'+enState.busca+'”':''].filter(Boolean).join(' · ');
-  let total=0;
+  let total=0; const printed=[],biList=[],isRet=s=>s==='R'||s==='F';
   const pg=sel.map(n=>{
     const rk=fbRiscoMap(n),ro=fbOerMap(n);let seq=0;
     const rows=currentClasses[n].students.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(st=>{
@@ -4813,16 +4813,26 @@ function enPrintFiltrado(){
       if(f==='sem'?x.s:(f!=='todos'&&x.s!==f)) return '';
       if(ks.length){const has=k=>k==='f'?fb.f:k==='b'?fb.b:(rk.has(st.name)||ro.has(st.name));if(!(enState.indMode==='all'?ks.every(has):ks.some(has))) return '';}
       if(q&&normNome(st.name).indexOf(q)<0) return '';
-      const ind=[fb.f?'FICA':'',fb.b?'Bi-retido':'',ro.has(st.name)?'O.E.R':'',rk.has(st.name)?'Risco O.E.R':''].filter(Boolean).join(' · ');
+      const bi=!!fb.b&&isRet(x.s); if(bi) biList.push(shortTurmaLabel(n)+' — '+st.name);
+      const ind=[fb.f?'FICA':'',fb.b?'Bi-retido':'',bi?'⚠ bi-retenção: confirmar':'',ro.has(st.name)?'O.E.R':'',rk.has(st.name)?'Risco O.E.R':''].filter(Boolean).join(' · ');
       return `<tr><td class="n">${seq}</td><td>${escHtml(st.name)}</td><td style="font-size:9.5px;font-weight:700">${ind}</td><td>${x.s?EN_SIT[x.s]:''}</td><td>${escHtml(x.d)}</td></tr>`;
     }).filter(Boolean);
-    if(!rows.length) return ''; total+=rows.length;
+    if(!rows.length) return ''; total+=rows.length; printed.push(n);
     return `<div class="enp-sec"><div class="fbp-titulo">Enturmação 2027 — ${escHtml(shortTurmaLabel(n))}</div><div class="fbp-sub">${escHtml(desc)} · ${rows.length} aluno${rows.length===1?'':'s'} · emitido em ${hoje}</div>
       <table class="fbp-table"><thead><tr><th>#</th><th>Aluno</th><th style="width:36mm">Indicadores</th><th style="width:50mm">Situação final</th><th style="width:22mm">Turma 2027</th></tr></thead><tbody>${rows.join('')}</tbody></table>
 </div>`;
   }).filter(Boolean);
   if(!total){alert('Nenhum aluno para imprimir com os filtros atuais.');return;}
-  runPrintMode('printEnturmDoc','<div class="enp-filt">'+pg.join('')+'<div class="fbp-leg"><b>FICA:</b> elevado número de faltas. <b>Bi-retido:</b> retido em 2025 e que não poderia ser retido em 2026. <b>O.E.R:</b> 3º trimestre lançado e soma abaixo de 60 em alguma disciplina (recuperação final). <b>Risco O.E.R:</b> 3º trimestre sem nota e risco de recuperação em alguma disciplina.</div></div>','print-mode-enturm');
+  const pct=(r,t)=>t?(r/t*100).toFixed(1).replace('.',',')+'%':'—',gOf=n=>{const p=enParse(shortTurmaLabel(n));return p?p.g:null;},cnt=n=>{const l=currentClasses[n].students;return{t:l.length,r:l.filter(s=>isRet(enGetX(o,n,s.name).s)).length};};
+  const grades=[...new Set(printed.map(gOf).filter(g=>g!=null))];
+  const qrows=grades.map(g=>{
+    const mine=printed.filter(n=>gOf(n)===g),all=enNames().filter(n=>gOf(n)===g);
+    const lin=mine.map(n=>{const c=cnt(n);return `<tr><td>${escHtml(shortTurmaLabel(n))}</td><td class="c">${c.t}</td><td class="c">${c.r}</td><td class="c">${pct(c.r,c.t)}</td></tr>`;}).join('');
+    const T=all.reduce((a,n)=>a+cnt(n).t,0),R=all.reduce((a,n)=>a+cnt(n).r,0);
+    return lin+`<tr style="background:#dfe8f3;font-weight:700"><td>Conjunto dos ${g}º anos (${all.length} turma${all.length===1?'':'s'})</td><td class="c">${T}</td><td class="c">${R}</td><td class="c">${pct(R,T)}</td></tr>`;}).join('');
+  const quadro=`<div class="enp-sec" style="margin-top:7mm"><div class="fbp-titulo" style="font-size:13px">Retenção — porcentagem de alunos retidos</div><table class="fbp-table" style="width:auto;min-width:120mm"><thead><tr><th>Turma / conjunto</th><th>Alunos</th><th>Retidos</th><th>% retidos</th></tr></thead><tbody>${qrows}</tbody></table><div class="fbp-leg">Retidos = marcados como “Retido” ou “FICA/Retido”, sobre todos os alunos da turma (independe do filtro). O conjunto soma todas as turmas carregadas daquele ano.</div></div>`;
+  const aviso=biList.length?`<div class="enp-sec fbp-leg" style="border:1px solid #000;padding:4px 6px;margin-top:5px"><b>Atenção — bi-retenção (${biList.length}):</b> ${biList.map(escHtml).join('; ')}. Alunos retidos em 2025 que estão sendo retidos novamente. Verificar se a retenção realmente se faz necessária: o trabalho deste ano foi desenvolvido para recuperar as deficiências desses alunos.</div>`:'';
+  runPrintMode('printEnturmDoc','<div class="enp-filt">'+pg.join('')+aviso+quadro+'<div class="fbp-leg"><b>FICA:</b> elevado número de faltas. <b>Bi-retido / bi-retenção:</b> aluno retido em 2025 que está sendo retido novamente em 2026. Observar se a bi-retenção realmente é necessária: o trabalho deste ano foi desenvolvido para recuperar as deficiências do aluno. <b>O.E.R:</b> 3º trimestre lançado e soma abaixo de 60 em alguma disciplina (recuperação final). <b>Risco O.E.R:</b> 3º trimestre sem nota e risco de recuperação em alguma disciplina.</div></div>','print-mode-enturm');
 }
 function enSheetXml(rows,widths,dv){
   const cell=(c,i,j)=>{if(c===''||c==null)return'';const o=typeof c==='object'?c:{v:c,s:0},ref=xlsCol(j)+(i+1);
