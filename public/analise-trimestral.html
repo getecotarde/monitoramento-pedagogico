@@ -2992,7 +2992,7 @@ const REP_TUR_PRESETS = {
 const repState = {
   modo:'ind', turmas:new Set(), turmaAluno:null, alunos:new Set(), filtro:'', tri:'auto',
   indPreset:'padrao', varsInd:new Set(REP_IND_PRESETS.padrao.vars),
-  turPreset:'completo', varsTur:new Set(REP_TUR_ALL), discOff:new Set(), msg:'', started:false, preview:null, nivel:1
+  turPreset:'completo', varsTur:new Set(REP_TUR_ALL), discOff:new Set(), msg:'', started:false, preview:null, nivel:1, andDet:'disc'
 };
 
 // ---------- cálculos ----------
@@ -3563,7 +3563,27 @@ function andamentoHtml(nomes, tri, imprimir=false){
     return `<div class="and-det-disc"><h4>${escHtml(d)}</h4><ul>${itens.map(x=>`<li><b>${escHtml(shortTurmaLabel(x.turma))}${todos?` · ${x.tri+1}º tri.`:''}</b> — <span class="and-det-x">recuperação não realizada pelo${x.nomes.length===1?'':'s'} aluno${x.nomes.length===1?'':'s'}, sem motivo específico (X)</span>: ${listaNomes(x.nomes)}</li>`).join('')}</ul></div>`;
   }).join('');
   const anotacoes = anotDisc ? `<div class="and-detail and-anot"><h3>Anotações — recuperações não realizadas (X)</h3>${anotDisc}</div>` : '';
-  const detalhe = `<div class="and-detail"><h3>Detalhamento dos lançamentos parciais (◐)</h3>${detDisc || '<p class="and-det-none">Nenhum lançamento parcial: todas as disciplinas estão completas ou em aberto.</p>'}</div>`;
+  // Detalhamento por aluno: reaproveita as listas de pendências (S/vazio na nota e recuperação vazia). X não é pendência.
+  const porAluno = repState.andDet==='aluno';
+  const alunosMap = {};
+  pend.forEach(x=>{
+    const add = (nome, campo) => { const k = x.turma+'||'+nome; (alunosMap[k] = alunosMap[k] || {turma:x.turma, nome, notas:[], recs:[]})[campo].push({disc:x.disc, tri:x.tri}); };
+    x.semNota.forEach(n=>add(n,'notas')); x.semRec.forEach(n=>add(n,'recs'));
+  });
+  const itemTxt = a => a.sort((p,q)=>p.tri-q.tri || p.disc.localeCompare(q.disc,'pt-BR')).map(i=>escHtml(i.disc)+(todos?' ('+(i.tri+1)+'º tri.)':'')).join(', ');
+  const alunoLi = al => `<li><b>${escHtml(al.nome)}</b> — ${[
+    al.notas.length ? `<span class="and-det-nota">nota não lançada (${al.notas.length}): ${itemTxt(al.notas)}</span>` : '',
+    al.recs.length ? `<span class="and-det-rec">recuperação não lançada (${al.recs.length}): ${itemTxt(al.recs)}</span>` : ''
+  ].filter(Boolean).join(' · ')}</li>`;
+  const detAluno = nomes.map(nome=>{
+    const lista = Object.values(alunosMap).filter(a=>a.turma===nome).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+    if(!lista.length) return '';
+    return `<div class="and-det-disc"><h4>${escHtml(shortTurmaLabel(nome))} <small>(${lista.length} aluno${lista.length===1?'':'s'} com pendência)</small></h4><ul>${lista.map(alunoLi).join('')}</ul></div>`;
+  }).join('');
+  const nenhum = '<p class="and-det-none">Nenhum lançamento parcial: todas as disciplinas estão completas ou em aberto.</p>';
+  const detalhe = porAluno
+    ? `<div class="and-detail"><h3>Detalhamento dos lançamentos parciais (◐) — por aluno</h3>${detAluno || nenhum}</div>`
+    : `<div class="and-detail"><h3>Detalhamento dos lançamentos parciais (◐) — por disciplina</h3>${detDisc || '<p class="and-det-none">Nenhum lançamento parcial: todas as disciplinas estão completas ou em aberto.</p>'}</div>`;
   const title=todos?'Acompanhamento de lançamentos — 1º, 2º e 3º trimestres':`Acompanhamento de lançamentos — ${trimestres[0]+1}º trimestre`;
   return `<div class="andamento-print"><h2>${title}</h2><p>Conferência por turma e disciplina</p><div class="and-summary"><span>✓ ${complete} completos</span><span>◐ ${partial} parciais</span><span><i class="and-open-dot"></i> ${open} em aberto</span></div><div class="and-table-wrap"><table class="and-table"><thead>${heads}</thead><tbody>${rows}</tbody></table></div><p class="and-legend"><b>Legenda:</b> ✓ Completo — todas as notas e recuperações necessárias lançadas · ◐ Parcial — há lançamentos pendentes (motivo de cada um detalhado abaixo da tabela) · <i class="and-open-dot"></i> Em aberto — nenhuma nota lançada ou disciplina não cadastrada · <b>S</b> na nota = nota ainda não lançada (em aberto) · <b>X</b> na recuperação = aluno não realizou, sem motivo específico (situação ok; consta nas anotações).</p>${detalhe}${anotacoes}</div>`;
 }
@@ -3660,6 +3680,11 @@ function renderReportsTab(){
     </div><div class="rep-hint">${S.modo==='prof' ? 'Só as disciplinas marcadas terão folha impressa.' : 'Só as disciplinas marcadas entram como colunas do quadro.'}</div></div>`;
   }
 
+  if(S.modo==='andamento') h += `<div class="rep-card"><h3>Detalhamento dos lançamentos parciais</h3><div class="rep-row"><select id="repAndDet" class="tri-select">
+      <option value="disc" ${S.andDet!=='aluno'?'selected':''}>Por disciplina (turma a turma)</option>
+      <option value="aluno" ${S.andDet==='aluno'?'selected':''}>Por aluno (pendências de cada aluno)</option>
+    </select></div><div class="rep-hint">Vale para a pré-visualização e para a impressão.</div></div>`;
+
   if(['turma','ind','indp','andamento'].includes(S.modo)) h += `<div class="rep-card"><h3>Trimestre de referência</h3><div class="rep-row"><select id="repTri" class="tri-select">
       <option value="auto" ${S.tri==='auto'?'selected':''}>Último trimestre com notas (recomendado para fim de trimestre)</option>
       ${triUnion.map(i=>`<option value="${i}" ${S.tri===i?'selected':''}>${i+1}º trimestre</option>`).join('')}
@@ -3738,6 +3763,8 @@ function renderReportsTab(){
   const dAll = document.getElementById('repDiscAll');
   if(dAll) dAll.onchange = chg(()=>{ S.discOff = dAll.checked ? new Set() : new Set(repDiscNomes(scopeNames)); });
   main.querySelectorAll('.rep-disc-cb').forEach(cb=> cb.onchange = chg(()=>{ cb.checked ? S.discOff.delete(cb.value) : S.discOff.add(cb.value); }));
+  const andDet = document.getElementById('repAndDet');
+  if(andDet) andDet.onchange = chg(()=>{ S.andDet = andDet.value==='aluno' ? 'aluno' : 'disc'; });
   const tri = document.getElementById('repTri');
   if(tri) tri.onchange = chg(()=>{ S.tri = (tri.value==='auto'||tri.value==='ALL') ? tri.value : Number(tri.value); });
   main.querySelectorAll('input[name="repNivel"]').forEach(r=> r.onchange = chg(()=>{ S.nivel = Number(r.value); }));
