@@ -2992,7 +2992,7 @@ const REP_TUR_PRESETS = {
 const repState = {
   modo:'ind', turmas:new Set(), turmaAluno:null, alunos:new Set(), filtro:'', tri:'auto',
   indPreset:'padrao', varsInd:new Set(REP_IND_PRESETS.padrao.vars),
-  turPreset:'completo', varsTur:new Set(REP_TUR_ALL), discOff:new Set(), msg:'', started:false, preview:null, nivel:1, andDet:'disc'
+  turPreset:'completo', varsTur:new Set(REP_TUR_ALL), discOff:new Set(), msg:'', started:false, preview:null, nivel:1, andDet:'disc', andInc:{tabela:true, parciais:true, anotX:true}
 };
 
 // ---------- cálculos ----------
@@ -3562,7 +3562,7 @@ function andamentoHtml(nomes, tri, imprimir=false){
     if(!itens.length) return '';
     return `<div class="and-det-disc"><h4>${escHtml(d)}</h4><ul>${itens.map(x=>`<li><b>${escHtml(shortTurmaLabel(x.turma))}${todos?` · ${x.tri+1}º tri.`:''}</b> — <span class="and-det-x">recuperação não realizada pelo${x.nomes.length===1?'':'s'} aluno${x.nomes.length===1?'':'s'}, sem motivo específico (X)</span>: ${listaNomes(x.nomes)}</li>`).join('')}</ul></div>`;
   }).join('');
-  const anotacoes = anotDisc ? `<div class="and-detail and-anot"><h3>Anotações — recuperações não realizadas (X)</h3>${anotDisc}</div>` : '';
+  const anotacoes = `<div class="and-detail and-anot"><h3>Anotações — recuperações não realizadas (X)</h3>${anotDisc || '<p class="and-det-none">Nenhuma recuperação marcada com X neste recorte: nenhum aluno deixou de realizar a recuperação.</p>'}</div>`;
   // Detalhamento por aluno: reaproveita as listas de pendências (S/vazio na nota e recuperação vazia). X não é pendência.
   const porAluno = repState.andDet==='aluno';
   const alunosMap = {};
@@ -3585,7 +3585,10 @@ function andamentoHtml(nomes, tri, imprimir=false){
     ? `<div class="and-detail"><h3>Detalhamento dos lançamentos parciais (◐) — por aluno</h3>${detAluno || nenhum}</div>`
     : `<div class="and-detail"><h3>Detalhamento dos lançamentos parciais (◐) — por disciplina</h3>${detDisc || '<p class="and-det-none">Nenhum lançamento parcial: todas as disciplinas estão completas ou em aberto.</p>'}</div>`;
   const title=todos?'Acompanhamento de lançamentos — 1º, 2º e 3º trimestres':`Acompanhamento de lançamentos — ${trimestres[0]+1}º trimestre`;
-  return `<div class="andamento-print"><h2>${title}</h2><p>Conferência por turma e disciplina</p><div class="and-summary"><span>✓ ${complete} completos</span><span>◐ ${partial} parciais</span><span><i class="and-open-dot"></i> ${open} em aberto</span></div><div class="and-table-wrap"><table class="and-table"><thead>${heads}</thead><tbody>${rows}</tbody></table></div><p class="and-legend"><b>Legenda:</b> ✓ Completo — todas as notas e recuperações necessárias lançadas · ◐ Parcial — há lançamentos pendentes (motivo de cada um detalhado abaixo da tabela) · <i class="and-open-dot"></i> Em aberto — nenhuma nota lançada ou disciplina não cadastrada · <b>S</b> na nota = nota ainda não lançada (em aberto) · <b>X</b> na recuperação = aluno não realizou, sem motivo específico (situação ok; consta nas anotações).</p>${detalhe}${anotacoes}</div>`;
+  const inc = Object.assign({tabela:true, parciais:true, anotX:true}, repState.andInc||{});
+  if(!inc.tabela && !inc.parciais && !inc.anotX) inc.tabela = true;
+  const blocoTabela = `<div class="and-summary"><span>✓ ${complete} completos</span><span>◐ ${partial} parciais</span><span><i class="and-open-dot"></i> ${open} em aberto</span></div><div class="and-table-wrap"><table class="and-table"><thead>${heads}</thead><tbody>${rows}</tbody></table></div><p class="and-legend"><b>Legenda:</b> ✓ Completo — todas as notas e recuperações necessárias lançadas · ◐ Parcial — há lançamentos pendentes (motivo de cada um detalhado ${inc.parciais ? 'abaixo da tabela' : 'no relatório de lançamentos parciais'}) · <i class="and-open-dot"></i> Em aberto — nenhuma nota lançada ou disciplina não cadastrada · <b>S</b> na nota = nota ainda não lançada (em aberto) · <b>X</b> na recuperação = aluno não realizou, sem motivo específico (situação ok; consta nas anotações).</p>`;
+  return `<div class="andamento-print"><h2>${title}</h2><p>Conferência por turma e disciplina</p>${inc.tabela?blocoTabela:''}${inc.parciais?detalhe:''}${inc.anotX?anotacoes:''}</div>`;
 }
 async function repPrint(){
   if(repState.modo==='andamento'){ const nomes=sortedTurmaNames().filter(n=>repState.turmas.has(n)); if(!nomes.length){alert('Selecione ao menos uma turma.');return;} const tri=repState.tri==='auto'?Math.max(0,...[0,1,2].filter(i=>nomes.some(n=>triHasData(currentClasses[n],i)))):repState.tri; runPrintMode('printReportDoc', andamentoHtml(nomes,tri), 'print-mode-report'); return; }
@@ -3680,6 +3683,17 @@ function renderReportsTab(){
     </div><div class="rep-hint">${S.modo==='prof' ? 'Só as disciplinas marcadas terão folha impressa.' : 'Só as disciplinas marcadas entram como colunas do quadro.'}</div></div>`;
   }
 
+  if(S.modo==='andamento'){
+    const inc = S.andInc, ck = k => inc[k] ? 'checked' : '';
+    h += `<div class="rep-card"><h3>O que imprimir?</h3>
+      <div class="rep-hint" style="margin:0 0 8px">Marque as partes que você quer na folha. Vale para a pré-visualização e para a impressão. Pelo menos uma precisa ficar marcada.</div>
+      <label style="display:block;margin:6px 0;cursor:pointer"><input type="checkbox" id="repIncTab" ${ck('tabela')}> <b>1. Tabela de lançamentos</b><br><span style="font-size:12px;color:#57666B;margin-left:22px">O quadro com ✓ completo, ◐ parcial e ○ em aberto por turma e disciplina, com a legenda explicando cada símbolo (inclui S e X).</span></label>
+      <label style="display:block;margin:6px 0;cursor:pointer"><input type="checkbox" id="repIncPar" ${ck('parciais')}> <b>2. Relatório dos lançamentos parciais (◐)</b><br><span style="font-size:12px;color:#57666B;margin-left:22px">Explica o que falta em cada ◐: notas ainda não lançadas e recuperações não lançadas. Organizado por disciplina ou por aluno (escolha abaixo).</span></label>
+      <label style="display:block;margin:6px 0;cursor:pointer"><input type="checkbox" id="repIncX" ${ck('anotX')}> <b>3. Anotações das recuperações não realizadas (X)</b><br><span style="font-size:12px;color:#57666B;margin-left:22px">Uma anotação por turma, disciplina e trimestre, com o nome dos alunos que não quiseram realizar a recuperação, sem motivo específico.</span></label>
+      <div class="rep-hint" style="margin-top:8px"><b>Atalhos:</b> <a href="#" data-inc="tabela" style="color:inherit">só a tabela</a> · <a href="#" data-inc="tabela+parciais+anotX" style="color:inherit">tabela e relatórios</a> · <a href="#" data-inc="parciais+anotX" style="color:inherit">só os relatórios</a> · <a href="#" data-inc="parciais" style="color:inherit">só lançamentos parciais</a> · <a href="#" data-inc="anotX" style="color:inherit">só recuperações não realizadas (X)</a></div>
+      <div class="rep-hint" style="margin-top:6px"><b>Será impresso:</b> ${[inc.tabela?'tabela':'', inc.parciais?'relatório de lançamentos parciais':'', inc.anotX?'anotações do X':''].filter(Boolean).join(' + ')}.</div></div>`;
+  }
+
   if(S.modo==='andamento') h += `<div class="rep-card"><h3>Detalhamento dos lançamentos parciais</h3><div class="rep-row"><select id="repAndDet" class="tri-select">
       <option value="disc" ${S.andDet!=='aluno'?'selected':''}>Por disciplina (turma a turma)</option>
       <option value="aluno" ${S.andDet==='aluno'?'selected':''}>Por aluno (pendências de cada aluno)</option>
@@ -3763,6 +3777,10 @@ function renderReportsTab(){
   const dAll = document.getElementById('repDiscAll');
   if(dAll) dAll.onchange = chg(()=>{ S.discOff = dAll.checked ? new Set() : new Set(repDiscNomes(scopeNames)); });
   main.querySelectorAll('.rep-disc-cb').forEach(cb=> cb.onchange = chg(()=>{ cb.checked ? S.discOff.delete(cb.value) : S.discOff.add(cb.value); }));
+  const incSet = (obj)=>{ if(!obj.tabela && !obj.parciais && !obj.anotX) return; S.andInc = obj; };
+  const iT=document.getElementById('repIncTab'), iP=document.getElementById('repIncPar'), iX=document.getElementById('repIncX');
+  [iT,iP,iX].forEach(el=>{ if(el) el.onchange = chg(()=>{ incSet({tabela:iT.checked, parciais:iP.checked, anotX:iX.checked}); }); });
+  main.querySelectorAll('a[data-inc]').forEach(a=> a.onclick = e=>{ e.preventDefault(); chg(()=>{ const p = a.dataset.inc.split('+'); S.andInc = {tabela:p.includes('tabela'), parciais:p.includes('parciais'), anotX:p.includes('anotX')}; })(); });
   const andDet = document.getElementById('repAndDet');
   if(andDet) andDet.onchange = chg(()=>{ S.andDet = andDet.value==='aluno' ? 'aluno' : 'disc'; });
   const tri = document.getElementById('repTri');
